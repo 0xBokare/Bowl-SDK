@@ -9,7 +9,9 @@ class BowlError(Exception):
         self.request_id = request_id
         self.prior_effects_may_remain = uncertain
         super().__init__(
-            ERROR_CODES.get(
+            "Element discovery is missing or stale. Check prior effects, call page.scan(), then use page.find_one() again."
+            if code == "STALE_ELEMENT"
+            else ERROR_CODES.get(
                 code,
                 {
                     "CONNECTION_CLOSED": "Local connection closed. Check the tab and pair again.",

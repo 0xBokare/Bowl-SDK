@@ -249,3 +249,10 @@ class SDKTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DiscoveryRecovery(unittest.TestCase):
+    def test_stale_guidance(self):
+        error = StaleElementError("STALE_ELEMENT")
+        self.assertEqual(error.code, "STALE_ELEMENT")
+        self.assertRegex(str(error), r"page\.scan\(\).*page\.find_one")

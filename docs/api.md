@@ -49,6 +49,17 @@ Both bindings preserve the actual generated runtime result contracts. The JavaSc
 
 Obtain a Page with authorized_tab() / authorizedTab(); it represents the current approved session, not an unrestricted browser window. Scan.elements contains Element objects with ref, role, name, tag, visibility, enabled, frame and generation. The scan truncation flag is possibly_truncated / possiblyTruncated. findOne/find_one raises on zero or multiple matches; it does not auto-refresh. Element.exists returns true or raises, not false. A changed document or scan invalidates old references.
 
+## Field approvals on development builds
+
+Pair your client explicitly and request only the capabilities it needs. In an eligible development browser, choose **Allow once** for a single operation or **Allow field (60s)** to edit the same control repeatedly. Deny remains the default. The client cannot choose the approval or renew it automatically.
+
+- A text or search input can allow focus, hover, fill and clear.
+- A checkbox can allow check and uncheck. A dropdown can allow select.
+- The first reviewed action counts toward 12 actions in 60 seconds. A later value can differ. A new control, another client acting on the tab, a changed document or expiration requires fresh review. Revoke the client in Automation Server to stop.
+- After a stale element error, inspect the previous effects. Call `page.scan()` again, then use `page.find_one(name)` in Python or `await page.findOne(name)` in JavaScript. Await the scan in JavaScript too. A fresh scan does not authorize a replacement control.
+
+For manual runs without per-action dialogs, open **Scripts → Field script → Find fields** in Bowl and press **Run** after checking the script. This editor is part of the browser. It does not run Python or JavaScript, and the SDK cannot inherit its authority. These development features are absent from the published Alpha 1 browser. No new protocol method is required.
+
 ## Results and errors
 
 Use the generated contract for exact shapes. click, doubleClick, hover and press acknowledge dispatch only; fill/clear verify field-value, check/uncheck verify checkbox-state or return Already in desired state, select verifies selection, focus/highlight return fixed strings. Navigate/reload acknowledge dispatch and end authorization; pair again explicitly. Never auto-retry.
