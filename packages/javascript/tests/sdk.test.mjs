@@ -310,3 +310,10 @@ test("metadata probe tolerates a peer without DOM extensions", async () => {
     }
   });
 });
+
+test("stale discovery explains safe recovery", async () => {
+  const { StaleElementError } = await import("../dist/errors.js");
+  const error = new StaleElementError("STALE_ELEMENT");
+  assert.equal(error.code, "STALE_ELEMENT");
+  assert.match(error.message, /page\.scan\(\).*page\.findOne/);
+});
