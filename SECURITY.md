@@ -1,5 +1,7 @@
 # Security policy
 
+**Alpha 2 candidate · 0.1.0-alpha.2** (unpublished). Use the matching Bowl candidate, Python 0.1.0a2 and JavaScript 0.1.0-alpha.2. Candidate files are `bowl_sdk-0.1.0a2-py3-none-any.whl`, `bowl_sdk-0.1.0a2.tar.gz`, `bowl-sdk-0.1.0-alpha.2.tgz` and `Bowl-SDK-examples.zip`. Both clients now explain how to recover from stale element references. Verify candidate files with the SHA256SUMS provided alongside them. The published Alpha 1 checksums apply only to Alpha 1 downloads.
+
 Bowl SDK for Python 0.1.0a1 and JavaScript/TypeScript 0.1.0-alpha.1 is a public, unsigned Linux x86_64 alpha. Use synthetic data and disposable profiles. Independent security assessment remains pending. No bug bounty, stable support period or guaranteed response time is offered.
 
 ## Reporting a vulnerability

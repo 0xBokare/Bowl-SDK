@@ -1,5 +1,9 @@
 # Protocol compatibility
 
+## Alpha 2 candidate
+
+Bowl and JavaScript 0.1.0-alpha.2, Python 0.1.0a2. Browser test pin `476ea0771933fc22bb44489d5580662f649a3b79`. Protocol v1 and the schema digest below remain unchanged. Extension manifests must target Alpha 2 exactly.
+
 ## Alpha 1 compatibility
 
 | Component | Version or revision |

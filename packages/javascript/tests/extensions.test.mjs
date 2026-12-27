@@ -49,7 +49,7 @@ test("prereleases need an exact target", async () => {
         "utf8",
       ),
     );
-    schema["x-bowl"].appVersion = "0.1.0-alpha.1";
+    schema["x-bowl"].appVersion = "0.1.0-alpha.2";
     await fs.mkdir(temp + "/protocol");
     await fs.writeFile(
       temp + "/protocol/extension-schema.json",
@@ -62,7 +62,7 @@ test("prereleases need an exact target", async () => {
       /Incompatible/,
     );
     assert.equal(
-      api.validateExtension({ ...m, appVersion: "0.1.0-alpha.1" }).id,
+      api.validateExtension({ ...m, appVersion: "0.1.0-alpha.2" }).id,
       m.id,
     );
   } finally {
