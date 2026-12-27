@@ -2,13 +2,17 @@
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/branding/bowl-sdk-logo-dark.svg"><img src="docs/branding/bowl-sdk-logo.svg" width="300" alt="Bowl SDK overhead symbol and wordmark"></picture></p>
 
-Inspect an authorized page, fill a local form or run a saved Bowl workflow from Python, JavaScript or TypeScript. The browser owns page access and asks before interactions.
+Inspect an authorized page, fill a local form or run a saved Bowl workflow from Python, JavaScript or TypeScript. Bowl controls page access and interactive permissions.
 
 [![MIT license](https://img.shields.io/badge/license-MIT-394451)](LICENSE) [Pairing](docs/alpha/connect.md) · [18 exercises](docs/alpha/examples.md) · [Python](docs/alpha/python.md) · [JavaScript](docs/alpha/javascript.md) · [TypeScript](docs/alpha/typescript.md) · [Contributing](CONTRIBUTING.md)
 
 **[Alpha 1 downloads](https://github.com/0xBokare/Bowl-SDK/releases/tag/v0.1.0-alpha.1)** · [SHA256SUMS](docs/alpha/SHA256SUMS) · [Release notes and matching source](docs/alpha/notes.md)
 
 The public Alpha 1 tag points to older source. Use the build link in the release notes for reproduction. If a downloaded filename ends in `.tgz.tar` or `.tar.gz.tar`, remove only the last `.tar` before verification.
+
+## Which actions need approval?
+
+External Python, JavaScript and TypeScript clients must pair with Bowl. Development browser builds can offer **Allow field (60s)** for repeated edits to one control. The browser workspace also has a separate Field script editor for bounded form edits without intermediate popups. [Compare the two paths](docs/api.md#field-approvals-on-development-builds). Alpha 1 retains its original prompts.
 
 ## Compatibility
 
