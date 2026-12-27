@@ -1,7 +1,8 @@
 import { CONTRACT } from "./contracts.js";
 const safe: Record<string, string> = Object.freeze({
   ...CONTRACT.errorCodes,
-  STALE_ELEMENT: "Element discovery is missing or stale. Check prior effects, call page.scan(), then use page.findOne() again.",
+  STALE_ELEMENT:
+    "Element discovery is missing or stale. Check prior effects, call page.scan(), then use page.findOne() again.",
   CONNECTION_CLOSED: "Local connection closed. Check the tab and pair again.",
   CLIENT_TIMEOUT:
     "Client deadline reached. Check prior effects before retrying.",
