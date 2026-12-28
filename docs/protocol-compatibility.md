@@ -2,7 +2,7 @@
 
 ## Post-alpha development
 
-Bowl and JavaScript 0.1.0-alpha.2, Python 0.1.0a2. Browser test pin `bd05896529d2476bd0272a6329677ab22519c581`. Experimental v1 adds an optional inputsVersion probe and typed saved-program arguments. Clients with no inputs retain their prior request shape. Extension manifests must target Alpha 2 exactly.
+Bowl and JavaScript 0.1.0-alpha.2, Python 0.1.0a2. Browser test pin `1ad8635c5c0679d64ebadc6d6b3490d855aca61e`. Experimental v1 adds an optional inputsVersion probe and typed saved-program arguments. Clients with no inputs retain their prior request shape. Extension manifests must target Alpha 2 exactly.
 
 ## Alpha 1 compatibility
 

@@ -40,8 +40,7 @@ class Browser:
             with os.fdopen(3, "rb") as pipe:
                 data = json.loads(pipe.read(8193))
             if not isinstance(data, dict) or not all(
-                isinstance(data.get(key), str) and data[key]
-                for key in ("socketPath", "instance", "code")
+                isinstance(data.get(key), str) and data[key] for key in ("socketPath", "instance", "code")
             ):
                 raise ValueError
         except (ValueError, OSError):
