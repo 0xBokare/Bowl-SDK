@@ -84,8 +84,9 @@ function identity(path: string): string {
 export async function hiddenPair(
   stream: NodeJS.ReadStream = process.stdin,
 ): Promise<string> {
-  if (!stream.isTTY || !stream.setRawMode)
+  if (!stream.isTTY || !stream.setRawMode) {
     throw error("AUTHENTICATION_FAILED");
+  }
   return new Promise((resolve, reject) => {
     let value = "",
       finished = false;
