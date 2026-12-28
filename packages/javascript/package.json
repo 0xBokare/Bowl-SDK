@@ -24,7 +24,8 @@
   "files": [
     "dist",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "bin/bowl-session.mjs"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node ../../scripts/copy-contract.mjs",
@@ -37,5 +38,8 @@
   "devDependencies": {
     "@types/node": "24.19.5",
     "typescript": "5.9.3"
+  },
+  "bin": {
+    "bowl-session": "bin/bowl-session.mjs"
   }
 }

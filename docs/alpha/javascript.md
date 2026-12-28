@@ -45,8 +45,8 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 | `request<M extends Method>(method: M, params: Params<M>, options?: RequestOptions): Promise<Result<M>>;` | Send a schema-checked method and wait · per method | `browser.request(method, params, options)` |
 | `start<M extends Method>(method: M, params: Params<M>, options?: RequestOptions): Operation<M>;` | Start a method and retain its operation ID · per method | `browser.start(method, params, options)` |
 | `workflowSupport(): Promise<{ version: 2; maxOperations: 12; }>;` | Use workflow.support · metadata | `browser.workflowSupport()` |
-| `validateWorkflow(workflowId: string): Promise<{ operations: number; deadlineMs: number; }>;` | Use workflow.validate · interact | `browser.validateWorkflow(workflowId)` |
-| `runWorkflow(workflowId: string, options?: RequestOptions): Promise<Operation<"workflow.run">>;` | Use workflow.run · interact | `browser.runWorkflow(workflowId, options)` |
+| `validateWorkflow(workflowId: string, inputs?: Record<string, string>): Promise<{ operations: number; deadlineMs: number; }>;` | Use workflow.validate · interact | `browser.validateWorkflow(workflowId, inputs)` |
+| `runWorkflow(workflowId: string, options?: RequestOptions & { inputs?: Record<string, string>; }): Promise<Operation<"workflow.run">>;` | Use workflow.run · interact | `browser.runWorkflow(workflowId, options)` |
 | `workflowStatus(operation: Operation<"workflow.run">): Promise<{ status: string; step: number; }>;` | Use workflow.status · interact | `browser.workflowStatus(operation)` |
 | `pauseWorkflow(operation: Operation<"workflow.run">): Promise<{ status: string; step: number; }>;` | Use workflow.pause · interact | `browser.pauseWorkflow(operation)` |
 | `resumeWorkflow(operation: Operation<"workflow.run">): Promise<{ status: string; step: number; }>;` | Use workflow.resume · interact | `browser.resumeWorkflow(operation)` |

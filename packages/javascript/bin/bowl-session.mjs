@@ -1,0 +1,118 @@
+#!/usr/bin/env node
+import { ReadStream } from "node:tty";
+import { hiddenPair } from "../dist/client.js";
+import { Browser } from "../dist/index.js";
+import { records, prepare } from "../dist/records/dataset.js";
+import fs from "node:fs";
+import { parseArgs } from "node:util";
+
+const help = `bowl-session [--json] [--socket PATH --instance ID] COMMAND
+  status
+  tabs list
+  inspect
+  extract text|links|tables|images
+  workflow validate|run SAVED_ID [--data FILE --input records]
+  workflow validate|run descriptor.json -d students.csv
+Use Settings → Automation for the instance, local socket and one-use code.
+The pairing code is prompted privately. Only the approved tab is visible.`;
+function load(path) {
+  const fd = path === "-" ? 0 : fs.openSync(path,fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+  try {
+    if(fd!==0 && !fs.fstatSync(fd).isFile())throw Error("File required");
+    const buf=Buffer.alloc(16385);
+    let offset=0;
+    while(offset<buf.length){
+      const n=fs.readSync(fd,buf,offset,buf.length-offset,null);
+      if(!n)break;
+      offset+=n;
+    }
+    if(offset>16384)throw Error("Input exceeds 16 KiB");
+    return new TextDecoder("utf8",{fatal:true}).decode(buf.subarray(0,offset));
+  } finally { if(fd!==0)fs.closeSync(fd); }
+}
+let client, job;
+let code = 2;
+process.once("SIGINT", async () => {
+  process.exitCode = 130;
+  try { await job?.cancel(); } finally { await client?.disconnect(); }
+});
+try {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      json: { type: "boolean" },
+      data: { type: "string", short:"d" },
+      input: { type: "string" },
+      socket: { type: "string" },
+      instance: { type: "string" },
+      help: { type: "boolean", short: "h" }
+    }
+  });
+  if (values.help) {
+    console.log(help);
+  } else {
+    let [command, sub, id] = positionals;
+    let inputs;
+    if(values.data || values.input){
+      if(command!=="workflow" || !values.data)throw Error("Expected workflow and --data");
+      let rules={}, name=values.input||"records";
+      if(id?.endsWith(".json")){
+        let descriptor;
+        try{descriptor=JSON.parse(load(id));}catch{throw Error("Invalid descriptor");}
+        if(descriptor?.version!==1 || typeof descriptor.workflowId!=="string" ||
+           Object.keys(descriptor).some(k=>!["version","workflowId","rules","input"].includes(k)))throw Error("Invalid descriptor");
+        id=descriptor.workflowId;rules=descriptor.rules??{};name=descriptor.input??name;
+      }
+      if(typeof name!=="string" || !/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(name) ||
+         !rules || typeof rules!=="object" || Array.isArray(rules) ||
+         Object.entries(rules).some(([k,v])=>!["required","email","unique","numeric","minimum","sort","field","change","maximum","rename","search","find","replacement"].includes(k)||typeof v!=="string"||v.length>100))
+        throw Error("Invalid input mapping");
+      const rows=records(load(values.data),/\.json$/i.test(values.data),/\.tsv$/i.test(values.data)?"\t":",");
+      const result=prepare(rows,rules);
+      const accepted=result.filter(r=>!r.issues.length).map(r=>r.output);
+      const value=JSON.stringify(accepted);
+      if(!accepted.length||value.length>512)throw Error("Supply a nonempty batch of at most 512 serialized characters");
+      console.error(JSON.stringify({accepted:accepted.length,skipped:result.filter(r=>r.issues.length).map(({index,issues})=>({index,issues}))}));
+      inputs={[name]:value};
+    }
+    const actions = new Map([
+      ["status", ["metadata", b => b.authorizedTab().info()]],
+      ["tabs list", ["metadata", b => b.authorizedTabs()]],
+      ["inspect", ["discover", b => b.request("page.scan", {limit: 50})]],
+      ["extract text", ["extract", b => b.authorizedTab().extractText()]],
+      ["extract links", ["extract", b => b.authorizedTab().extractLinks()]],
+      ["extract tables", ["extract", b => b.authorizedTab().extractTables()]],
+      ["extract images", ["extract", b => b.authorizedTab().extractImages()]],
+      ["workflow validate", ["interact", b => b.validateWorkflow(id,inputs)]],
+      ["workflow run", ["interact", async b => {
+        job = await b.runWorkflow(id,{inputs});
+        return job.result;
+      }]]
+    ]);
+    const entry = actions.get(positionals.slice(0,2).join(" "));
+    if (!entry || (command === "workflow" ?
+      positionals.length !== 3 || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) :
+      positionals.length > 2)) throw Error("INVALID_ARGUMENTS");
+    const socketPath = values.socket ?? process.env.BOWL_SOCKET;
+    const instance = values.instance ?? process.env.BOWL_INSTANCE;
+    if (!socketPath || !instance) throw Error("Provide BOWL_SOCKET and BOWL_INSTANCE from Settings → Automation");
+    code = 3;
+    client = await Browser.connect({
+      socketPath, instance,
+      credentialProvider: async () => {
+        if (process.stdin.isTTY) return hiddenPair();
+        const terminal = new ReadStream(fs.openSync("/dev/tty","r"));
+        try { return await hiddenPair(terminal); } finally { terminal.destroy(); }
+      },
+      label:"Bowl CLI", capabilities:command==="workflow"?["metadata","discover","extract","interact"]:[...new Set(["metadata",entry[0]])]
+    });
+    code = 4;
+    const result = await entry[1](client);
+    process.stdout.write(JSON.stringify(result,null,values.json ? 0 : 2)+"\n");
+  }
+} catch (error) {
+  if (!process.exitCode) process.exitCode = code;
+  console.error(code === 2 ? error.message : error.code || "SESSION_FAILED");
+} finally {
+  await client?.disconnect();
+}

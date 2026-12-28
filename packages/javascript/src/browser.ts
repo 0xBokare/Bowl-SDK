@@ -74,14 +74,32 @@ export class Browser {
   workflowSupport() {
     return this.request("workflow.support", {});
   }
-  async validateWorkflow(workflowId: string) {
+  private async program(workflowId: string, inputs?: Record<string, string>) {
+    if (inputs && Object.keys(inputs).length) {
+      const pairs = Object.entries(inputs).map(([name, value]) => ({
+        name,
+        value,
+      }));
+      await this.request("workflow.support", { inputsVersion: 1 });
+      return { workflowId, inputs: pairs };
+    }
     if ((await this.workflowSupport()).version !== 2)
       throw error("UNSUPPORTED_METHOD");
-    return this.request("workflow.validate", { workflowId });
+    return { workflowId };
   }
-  async runWorkflow(workflowId: string, options?: RequestOptions) {
-    await this.validateWorkflow(workflowId);
-    return this.start("workflow.run", { workflowId }, options);
+  async validateWorkflow(workflowId: string, inputs?: Record<string, string>) {
+    return this.request(
+      "workflow.validate",
+      await this.program(workflowId, inputs),
+    );
+  }
+  async runWorkflow(
+    workflowId: string,
+    options?: RequestOptions & { inputs?: Record<string, string> },
+  ) {
+    const params = await this.program(workflowId, options?.inputs);
+    await this.request("workflow.validate", params);
+    return this.start("workflow.run", params, options);
   }
   workflowStatus(operation: Operation<"workflow.run">) {
     return this.request("workflow.status", { id: operation.id });

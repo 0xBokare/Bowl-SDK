@@ -22,8 +22,8 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 | `request(method: str, params: dict[str, Any] \| None=None) -> Any` | Send a schema-checked method and wait · per method | `browser.request(method, params)` |
 | `start(method: str, params: dict[str, Any] \| None=None) -> Operation` | Start a method and retain its operation ID · per method | `browser.start(method, params)` |
 | `workflow_support() -> dict[str, int]` | Use workflow.support · metadata | `browser.workflow_support()` |
-| `validate_workflow(workflow_id: str) -> dict[str, int]` | Use workflow.validate · interact | `browser.validate_workflow(workflow_id)` |
-| `run_workflow(workflow_id: str) -> Operation` | Use workflow.run · interact | `browser.run_workflow(workflow_id)` |
+| `validate_workflow(workflow_id: str, *, inputs: dict[str, str] \| None=None) -> dict[str, int]` | Use workflow.validate · interact | `browser.validate_workflow(workflow_id)` |
+| `run_workflow(workflow_id: str, *, inputs: dict[str, str] \| None=None) -> Operation` | Use workflow.run · interact | `browser.run_workflow(workflow_id)` |
 | `workflow_status(operation: Operation) -> dict[str, Any]` | Use workflow.status · interact | `browser.workflow_status(operation)` |
 | `pause_workflow(operation: Operation) -> dict[str, Any]` | Use workflow.pause · interact | `browser.pause_workflow(operation)` |
 | `resume_workflow(operation: Operation) -> dict[str, Any]` | Use workflow.resume · interact | `browser.resume_workflow(operation)` |

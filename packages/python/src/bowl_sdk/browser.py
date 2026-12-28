@@ -86,14 +86,26 @@ class Browser:
     def workflow_support(self) -> dict[str, int]:
         return self.request("workflow.support")
 
-    def validate_workflow(self, workflow_id: str) -> dict[str, int]:
-        if self.workflow_support()["version"] != 2:
+    def _program(self, workflow_id: str, inputs: dict[str, str] | None) -> dict[str, Any]:
+        args: dict[str, Any] = {"workflowId": workflow_id}
+        if inputs:
+            self.request("workflow.support", {"inputsVersion": 1})
+            args["inputs"] = [{"name": k, "value": v} for k, v in inputs.items()]
+        elif self.workflow_support()["version"] != 2:
             raise error("UNSUPPORTED_METHOD")
-        return self.request("workflow.validate", {"workflowId": workflow_id})
+        return args
 
-    def run_workflow(self, workflow_id: str) -> Operation:
-        self.validate_workflow(workflow_id)
-        return self.start("workflow.run", {"workflowId": workflow_id})
+    def validate_workflow(
+        self, workflow_id: str, *, inputs: dict[str, str] | None = None
+    ) -> dict[str, int]:
+        return self.request("workflow.validate", self._program(workflow_id, inputs))
+
+    def run_workflow(
+        self, workflow_id: str, *, inputs: dict[str, str] | None = None
+    ) -> Operation:
+        args = self._program(workflow_id, inputs)
+        self.request("workflow.validate", args)
+        return self.start("workflow.run", args)
 
     def workflow_status(self, operation: Operation) -> dict[str, Any]:
         return self.request("workflow.status", {"id": operation.id})

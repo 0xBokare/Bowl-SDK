@@ -81,21 +81,23 @@ function identity(path: string): string {
     throw error("ENDPOINT_INVALID");
   }
 }
-export async function hiddenPair(): Promise<string> {
-  if (!process.stdin.isTTY || !process.stdin.setRawMode)
+export async function hiddenPair(
+  stream: NodeJS.ReadStream = process.stdin,
+): Promise<string> {
+  if (!stream.isTTY || !stream.setRawMode)
     throw error("AUTHENTICATION_FAILED");
   return new Promise((resolve, reject) => {
     let value = "",
       finished = false;
-    const raw = process.stdin.isRaw;
+    const raw = stream.isRaw;
     process.stderr.write("One-use pairing code (hidden): ");
     const finish = (ok: boolean) => {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
-      process.stdin.off("data", input);
-      process.stdin.setRawMode(raw);
-      process.stdin.pause();
+      stream.off("data", input);
+      stream.setRawMode(raw);
+      stream.pause();
       process.stderr.write("\n");
       if (ok) resolve(value);
       else reject(error("AUTHENTICATION_FAILED"));
@@ -110,9 +112,9 @@ export async function hiddenPair(): Promise<string> {
       }
     };
     const timer = setTimeout(() => finish(false), 60000);
-    process.stdin.setRawMode(true);
-    process.stdin.on("data", input);
-    process.stdin.resume();
+    stream.setRawMode(true);
+    stream.on("data", input);
+    stream.resume();
   });
 }
 export class Operation<M extends Method> {

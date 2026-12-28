@@ -46,6 +46,13 @@ node "$project/tools/node_modules/typescript/bin/tsc" --target ES2022 --module N
   grep -F '"requests":6' "$outputs/python-summary"
   echo DIAGNOSTICS_INSTALLED_PASS
 )
+mkdir -p "$project/native"
+python3 -m venv "$project/native/.venv"
+"$project/native/.venv/bin/pip" install --no-index --find-links "$project/wheelhouse" "$wheel"
+cp "$project/fixture.py" "$project/fixture.mjs" "$project/native/"
+cp "$project/fixture.mts" "$project/native/typed.mts"
+(cd "$project/native"; npm init -y >/dev/null; npm install --offline --ignore-scripts --no-audit "$tgz"; node "$project/tools/node_modules/typescript/bin/tsc" --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck --typeRoots "$project/tools/node_modules/@types" typed.mts)
+test -f "$project/native/typed.mjs"
 test -f "$project/external/typed.mjs"
 test -f "$project/external/studio.mjs"
 echo SDK_TYPESCRIPT_INSTALLED_DECLARATIONS_PASS

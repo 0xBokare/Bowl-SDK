@@ -1,0 +1,44 @@
+# Automation first · development SDK
+
+Use the matching browser pin in protocol/pin.json. Both clients require an explicitly approved local session. The CLI ships in the JavaScript tarball. Install the tarball in a user-owned npm prefix and add its bin directory to PATH. Node 22+ and Python 3.10+ remain supported.
+
+Use Browser.current() once in a trusted script launched for the active page. It reads a one-use pairing request from descriptor 3. Use Browser.connect with the socket and instance for a separately launched program. Never put the pairing code in command arguments. Close Python connections with a context manager and await disconnect() in a JavaScript finally block.
+
+## Linux terminal
+
+Set BOWL_SOCKET and BOWL_INSTANCE from Settings → Automation. A fresh code is requested privately on a TTY. Each invocation connects to that specified instance and disconnects afterwards. No remote transport or automatic grants.
+
+```sh
+bowl-session status
+bowl-session tabs list --json
+bowl-session inspect
+bowl-session extract tables --json
+bowl-session workflow validate "$WORKFLOW_ID"
+bowl-session workflow run "$WORKFLOW_ID" -d students.csv --input records
+```
+
+Use `-d -` for CSV on stdin with a controlling terminal. The file can also be JSON or TSV. A descriptor file in place of the saved ID is supported with data. It identifies a previously saved and reviewed program. It cannot import or execute embedded code.
+
+```json
+{"version":1,"workflowId":"00000000-0000-4000-8000-000000000001","input":"records","rules":{"required":"name","unique":"roll_number","email":"email","numeric":"marks","minimum":"40"}}
+```
+
+Replace the ID with the saved program ID. Errors go to stderr. Exit 2 means bad usage, 3 means pairing failed, 4 means an operation failed. Review page effects before any retry. Only authorized tabs are visible.
+
+## Saved program input
+
+Python accepts `browser.run_workflow(workflow_id, inputs={"records": json.dumps(rows)})`. In JavaScript and TypeScript use `await browser.runWorkflow(id, {inputs: {records: JSON.stringify(rows)}})`. Wait on the returned operation's result and retain the handle for cancellation. Values are strings, with JSON text for typed fields. Bound values require the inputsVersion 1 negotiation and successful browser validation. The existing 12-operation reviewed plan limit and maximum 512 characters per input apply.
+
+## Capability audit
+
+| Area | Python, JavaScript and generated TypeScript | Restrictions |
+|---|---|---|
+| Session | connect, current, disconnect, metadata and events | Explicit pairing and scoped active document |
+| Navigation | Approved navigation and page information | No general profile or window management |
+| Discovery | Scan, names, roles, DOM queries, inspection | DOM handles are read-only. Rescan after stale references |
+| Actions | Click, fill, select, check, clear, focus and supported keys | No arbitrary evaluation, file upload or automatic retries |
+| Extraction | Text, tables, links, images and scoped DOM data | No raw page credentials, cookies or unrestricted HTML |
+| Waiting | Bounded conditions and operation cancellation | No general network interception or download control |
+| Workflow | Validate, run, pause, resume, status, typed inputs | Saved IDs only. No extension or navigation expansion |
+
+The v1 schema drives both installed clients. Runtime input support is tested separately from historical Alpha 1 compatibility. Browser defaults, local execution setup and limitations are in the [browser guide](https://github.com/0xBokare/Bowl/blob/phase-17/automation-first/docs/script-runner.md).
