@@ -75,3 +75,9 @@ Python: op = browser.start("wait.text", {"text":"expected","timeoutMs":5000}); c
 JS: const op = browser.start("wait.text", {text:"expected",timeoutMs:5000}); await op.cancel(); await op.result. Alternatively pass {signal: controller.signal} as request options. A pre-aborted signal dispatches nothing; after dispatch, cancellation is a request by the original ID and the real outcome is awaited. Cancellation may fail or prior effects may remain.
 
 One browser operation per client and target; limited control requests may run concurrently. No automatic retry or renewal. Session info reports remaining quotas and expiry. Connection loss after a write is an uncertain outcome.
+
+## Active-tab launch on the script-runner branch
+
+The matching browser and SDK development branches add Python `Browser.current()` and JavaScript `await Browser.current()`. See examples/python/active.py and examples/javascript/active.mjs. Use Project → Run on active tab or submit a file from the Linux terminal with `bowl -a -s file.py` or `bowl -a -s file.js`. Review the file in Bowl and approve the SDK connection in Settings → Automation. The selected document must be visible and the server enabled. These methods consume the single-use pairing request on inherited descriptor 3. They do not discover sessions. Use Browser.connect for independent clients.
+
+The default capability is metadata. Python accepts a capabilities keyword argument. JavaScript accepts an array of capabilities. Existing action limits and reviews still apply. A trusted script runs under your OS account. Its output is visible in the Output panel. Keep personal data and credentials out of logs. This feature is unavailable in Alpha 2 downloads.

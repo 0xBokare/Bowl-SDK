@@ -1,3 +1,4 @@
+import { Socket } from "node:net";
 import {
   Client,
   type ConnectOptions,
@@ -18,6 +19,38 @@ export interface Scan {
 }
 export class Browser {
   private constructor(private readonly client: Client) {}
+  /** Consume a single active-tab launch. No socket discovery or renewal. */
+  static async current(
+    capabilities: ConnectOptions["capabilities"] = ["metadata"],
+  ): Promise<Browser> {
+    if (process.env.BOWL_RUN !== "1") throw error("INVALID_REQUEST");
+    delete process.env.BOWL_RUN;
+    let ticket: { socketPath: string; instance: string; code: string };
+    try {
+      const pipe = new Socket({ fd: 3, readable: true, writable: false });
+      let raw = "";
+      pipe.setEncoding("utf8");
+      for await (const chunk of pipe) {
+        raw += chunk;
+        if (raw.length > 8192) throw error("INVALID_REQUEST");
+      }
+      ticket = JSON.parse(raw);
+      if (
+        ![ticket.socketPath, ticket.instance, ticket.code].every(
+          (value) => typeof value === "string" && value.length > 0,
+        )
+      )
+        throw error("INVALID_REQUEST");
+    } catch {
+      throw error("INVALID_REQUEST");
+    }
+    return Browser.connect({
+      socketPath: ticket.socketPath,
+      instance: ticket.instance,
+      credentialProvider: () => ticket.code,
+      capabilities,
+    });
+  }
   static async connect(options: ConnectOptions): Promise<Browser> {
     return new Browser(await Client.connect(options));
   }

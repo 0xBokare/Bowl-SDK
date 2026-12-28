@@ -1,6 +1,8 @@
 """Idiomatic wrappers; no automatic discovery, renewal or action retry."""
 
 from __future__ import annotations
+import json
+import os
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator, Sequence
 from .client import Client, Operation, hidden_pair
@@ -28,6 +30,28 @@ from .types import (
 class Browser:
     def __init__(self, client: Client):
         self._client = client
+
+    @classmethod
+    def current(cls, *, capabilities: Sequence[Capability] = ("metadata",)) -> Browser:
+        """Consume one active-tab launch from Bowl via the inherited local pipe."""
+        if os.environ.pop("BOWL_RUN", None) != "1":
+            raise error("INVALID_REQUEST")
+        try:
+            with os.fdopen(3, "rb") as pipe:
+                data = json.loads(pipe.read(8193))
+            if not isinstance(data, dict) or not all(
+                isinstance(data.get(key), str) and data[key]
+                for key in ("socketPath", "instance", "code")
+            ):
+                raise ValueError
+        except (ValueError, OSError):
+            raise error("INVALID_REQUEST") from None
+        return cls.connect(
+            data["socketPath"],
+            data["instance"],
+            capabilities=capabilities,
+            credential_provider=lambda: data["code"],
+        )
 
     @classmethod
     def connect(
