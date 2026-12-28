@@ -96,12 +96,18 @@ class Browser:
         return args
 
     def validate_workflow(
-        self, workflow_id: str, *, inputs: dict[str, str] | None = None
+        self,
+        workflow_id: str,
+        *,
+        inputs: dict[str, str] | None = None,
     ) -> dict[str, int]:
         return self.request("workflow.validate", self._program(workflow_id, inputs))
 
     def run_workflow(
-        self, workflow_id: str, *, inputs: dict[str, str] | None = None
+        self,
+        workflow_id: str,
+        *,
+        inputs: dict[str, str] | None = None,
     ) -> Operation:
         args = self._program(workflow_id, inputs)
         self.request("workflow.validate", args)
