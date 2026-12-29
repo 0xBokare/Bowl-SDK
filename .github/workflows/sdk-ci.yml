@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: 3b962293c4ad426141500803c3f735b8e6d564b5
+          ref: b497aa73c5d35cd78267c8cc5b0bd5d44d7d56e1
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: 3b962293c4ad426141500803c3f735b8e6d564b5
+          ref: b497aa73c5d35cd78267c8cc5b0bd5d44d7d56e1
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -145,7 +145,7 @@ jobs:
       - name: Pinned browser source build
         working-directory: .browser
         run: |
-          test "$(git rev-parse HEAD)" = 3b962293c4ad426141500803c3f735b8e6d564b5
+          test "$(git rev-parse HEAD)" = b497aa73c5d35cd78267c8cc5b0bd5d44d7d56e1
           node scripts/verify-lock.cjs
           npm ci
           node node_modules/electron/install.js
