@@ -70,3 +70,25 @@ bowl-session workflow run "$WORKFLOW_ID" -d students.xlsx --input records --batc
 ```
 
 Inspect the selected records before removing --dry-run. Reconcile each receipt before changing batches. Session clients cannot launch host processors, resume local checkpoints or claim the local batch approval. For those tasks use the [browser project guide](https://github.com/0xBokare/Bowl/blob/phase-17/automation-first/docs/script-runner.md).
+
+## Schedule a read-only check on Linux
+
+The included user service requests metadata through active.py. It discards stdout and stderr so the tab title stays out of the journal. It needs Node 22+ on the service PATH, an active graphical user session, a running practice profile, the trusted project, the automation server and a person available to approve access. A scheduler cannot grant access. A missing session, denial or timeout can fail the run. No automatic replay or catch-up is configured.
+
+From the SDK root, review examples/scheduling first. The service expects the browser launcher at ~/Bowl/bin/bowl and the verified executable image at ~/bowl-practice/Bowl.AppImage. Install the matching wheel into ~/bowl-practice/.venv and copy examples/python/active.py into that project. Open it in Bowl with --profile practice. Use a synthetic page. Confirm the user service manager has the current display environment. Never store a pairing code in a unit or crontab.
+
+```sh
+mkdir -p ~/.config/systemd/user
+install -m 600 examples/scheduling/bowl-check.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user start bowl-check.service
+systemctl --user status bowl-check.service
+```
+
+After a successful manual check, use `systemctl --user enable --now bowl-check.timer` for 09:00 local time. Stop future requests with `systemctl --user disable --now bowl-check.timer`. Alternatively leave the timer disabled and add the following line to your own crontab on a system with an active user bus at /run/user/UID.
+
+```sh
+0 9 * * * XDG_RUNTIME_DIR=/run/user/$(id -u) /usr/bin/systemctl --user start bowl-check.service
+```
+
+Remove the cron entry to stop those requests. Neither approach installs a Bowl daemon. Do not schedule blind retries of writes.

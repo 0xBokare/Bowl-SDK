@@ -1,0 +1,15 @@
+[Unit]
+Description=Ask Bowl to check the active practice tab
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/bowl-practice
+Environment=BOWL_APPIMAGE=%h/bowl-practice/Bowl.AppImage
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env %h/Bowl/bin/bowl --profile practice -a -s active.py --interpreter %h/bowl-practice/.venv/bin/python --timeout 30000
+TimeoutStartSec=100
+UMask=0077
+StandardOutput=null
+StandardError=null
