@@ -3,7 +3,7 @@ import { ReadStream } from "node:tty";
 import { hiddenPair } from "../dist/client.js";
 import { Browser } from "../dist/index.js";
 import { readWorkbook } from "../dist/records/workbook.js";
-import { prepare, transform, readTextRows, encodeRows } from "../dist/records/dataset.js";
+import { parseDataJSON, prepare, transform, readTextRows, encodeRows } from "../dist/records/dataset.js";
 import fs from "node:fs";
 import { parseArgs } from "node:util";
 
@@ -36,12 +36,23 @@ function load(path,limit=16384,binary=false) {
     return new TextDecoder("utf8",{fatal:true}).decode(buf.subarray(0,offset));
   } finally { if(fd!==0)fs.closeSync(fd); }
 }
+// The session CLI takes one workflow dataset. Offline sources are positional.
+// Repeating an option must never silently change the selected file or plan.
+function uniqueOptions(tokens){
+  const seen=new Set();
+  for(const token of tokens){
+    if(token.kind!=="option"||token.value===undefined)continue;
+    if(seen.has(token.name)||!token.value.trim())throw Error("Supply one nonempty --"+token.name+" value");
+    seen.add(token.name);
+  }
+}
 async function offline(){
-  const {values:v,positionals:[action,...files]}=parseArgs({args:process.argv.slice(3),allowPositionals:true,options:{
+  const {values:v,positionals:[action,...files],tokens}=parseArgs({tokens:true,args:process.argv.slice(3),allowPositionals:true,options:{
     plan:{type:"string"},output:{type:"string"},format:{type:"string"},limit:{type:"string"},
     json:{type:"boolean"},help:{type:"boolean",short:"h"},"dry-run":{type:"boolean"},rejected:{type:"boolean"}
   }});
   if(v.help)return console.log(help);
+  uniqueOptions(tokens);
   if(!["inspect","validate","preview","filter","transform","export"].includes(action)||!files.length||files.length>4||
      files.filter(f=>f==="-").length>1)throw Error("Choose a data command and 1–4 source files. Use - for CSV stdin.");
   if(v.plan==="-")throw Error("Choose a local plan file");
@@ -53,7 +64,7 @@ async function offline(){
     }catch(e){throw Error("Check source "+(tables.length+1)+" format, size, headers and permissions. "+(e instanceof SyntaxError?"Invalid JSON":e.message));}
   }
   let plan={version:1};
-  if(v.plan)try{plan=JSON.parse(load(v.plan));}catch{throw Error("Cannot read plan JSON");}
+  if(v.plan)try{plan=parseDataJSON(load(v.plan));}catch{throw Error("Cannot read plan JSON");}
   const {rows,rejected,columns,groups}=transform(tables,plan);
   const summary={sources:tables.map(t=>t.length),columns,accepted:rows.length,rejected:rejected.length,groups:groups.length};
   const info=v["dry-run"]||["inspect","validate"].includes(action);
@@ -61,6 +72,7 @@ async function offline(){
   if(!Number.isInteger(limit)||limit<1||limit>40000)throw Error("Use --limit 1 to 40000");
   const selected=v.rejected?rejected.map(r=>({source:String(r.source),row:String(r.row),reason:r.reason})):rows;
   const format=v.format??"json";
+  if(info&&(v.rejected||v.limit||format!=="json"))throw Error("Metadata only. Use preview or export for rows.");
   if(v.json&&format!=="json")throw Error("Choose one output format");
   const result=info?JSON.stringify(summary)+"\n":encodeRows(selected.slice(0,limit),format);
   if(!info)console.error(JSON.stringify({...summary,truncated:selected.length>limit}));
@@ -82,7 +94,8 @@ try {
   if(process.argv[2]==="data")await offline();
   else if(process.argv[2]==="--version")console.log("0.1.0-alpha.2");
   else {
-  const { values, positionals } = parseArgs({
+  const { values, positionals, tokens } = parseArgs({
+    tokens:true,
     allowPositionals: true,
     options: {
       output:{type:"string"},
@@ -98,6 +111,7 @@ try {
   if (values.help) {
     console.log(help);
   } else {
+    uniqueOptions(tokens);
     let [command, sub, id] = positionals;
     if(values["dry-run"]){
       if(command!=="workflow"||sub!=="run")throw Error("Use workflow run for validation-only mode");
@@ -112,7 +126,7 @@ try {
       let rules={}, name=values.input||"records";
       if(id?.endsWith(".json")){
         let descriptor;
-        try{descriptor=JSON.parse(load(id));}catch{throw Error("Invalid descriptor");}
+        try{descriptor=parseDataJSON(load(id));}catch{throw Error("Invalid descriptor");}
         if(descriptor?.version!==1 || typeof descriptor.workflowId!=="string" ||
            Object.keys(descriptor).some(k=>!["version","workflowId","rules","input"].includes(k)))throw Error("Invalid descriptor");
         id=descriptor.workflowId;rules=descriptor.rules??{};name=descriptor.input??name;
