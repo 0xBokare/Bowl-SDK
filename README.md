@@ -2,6 +2,8 @@
 
 # Bowl SDK
 
+See the [development guide](docs/automation-first.md) for offline Excel readers, explicit batch selection and validation before a run.
+
 **Alpha 2 candidate · 0.1.0-alpha.2** (unpublished). Use the matching Bowl candidate, Python 0.1.0a2 and JavaScript 0.1.0-alpha.2. Candidate files are `bowl_sdk-0.1.0a2-py3-none-any.whl`, `bowl_sdk-0.1.0a2.tar.gz`, `bowl-sdk-0.1.0-alpha.2.tgz` and `Bowl-SDK-examples.zip`. Both clients now explain how to recover from stale element references. Verify candidate files with the SHA256SUMS provided alongside them. The published Alpha 1 checksums apply only to Alpha 1 downloads.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/branding/bowl-sdk-logo-dark.svg"><img src="docs/branding/bowl-sdk-logo.svg" width="300" alt="Bowl SDK overhead symbol and wordmark"></picture></p>

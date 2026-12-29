@@ -17,7 +17,7 @@ bowl-session workflow validate "$WORKFLOW_ID"
 bowl-session workflow run "$WORKFLOW_ID" -d students.csv --input records
 ```
 
-Use `-d -` for CSV on stdin with a controlling terminal. The file can also be JSON or TSV. A descriptor file in place of the saved ID is supported with data. It identifies a previously saved and reviewed program. It cannot import or execute embedded code.
+Use `-d -` for CSV on stdin with a controlling terminal. The file can also be JSON, TSV or XLSX. A descriptor file in place of the saved ID is supported with data. It identifies a previously saved and reviewed program. It cannot import or execute embedded code.
 
 ```json
 {"version":1,"workflowId":"00000000-0000-4000-8000-000000000001","input":"records","rules":{"required":"name","unique":"roll_number","email":"email","numeric":"marks","minimum":"40"}}
@@ -42,3 +42,31 @@ Python accepts `browser.run_workflow(workflow_id, inputs={"records": json.dumps(
 | Workflow | Validate, run, pause, resume, status, typed inputs | Saved IDs only. No extension or navigation expansion |
 
 The v1 schema drives both installed clients. Runtime input support is tested separately from historical Alpha 1 compatibility. Browser defaults, local execution setup and limitations are in the [browser guide](https://github.com/0xBokare/Bowl/blob/phase-17/automation-first/docs/script-runner.md).
+
+## Local Excel preparation
+
+The Python and Node readers work offline. Use a flat XLSX with one visible sheet and unique public column names. Keep dates and IDs as text. The readers return raw cell strings. They reject formulas, hidden rows or columns, merged cells and macro projects. Use up to 10,000 rows, ten columns, 200 characters per cell and 2 MiB of input. Expanded ZIP contents must fit 16 MiB and decoded JSON must fit 4 MiB. Linux is the target. Node also needs /usr/bin/python3.
+
+```python
+from pathlib import Path
+from bowl_sdk.records import read_workbook
+
+rows = read_workbook(Path("students.xlsx").read_bytes())
+print(len(rows))
+```
+
+```js
+import { readFile } from "node:fs/promises";
+import { readWorkbook } from "@bowl/sdk/workbook";
+
+const rows = await readWorkbook(await readFile("students.xlsx"));
+console.log(rows.length);
+```
+
+Select a one-based batch after filtering. Choose 1–20 rows and reduce the size to fit the serialized input limit. The following command only validates the request against a saved workflow. It cannot predict the live page or verify future receipts.
+
+```sh
+bowl-session workflow run "$WORKFLOW_ID" -d students.xlsx --input records --batch-size 2 --batch 1 --dry-run
+```
+
+Inspect the selected records before removing --dry-run. Reconcile each receipt before changing batches. Session clients cannot launch host processors, resume local checkpoints or claim the local batch approval. For those tasks use the [browser project guide](https://github.com/0xBokare/Bowl/blob/phase-17/automation-first/docs/script-runner.md).
