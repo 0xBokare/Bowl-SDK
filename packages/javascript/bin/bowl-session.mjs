@@ -3,11 +3,13 @@ import { ReadStream } from "node:tty";
 import { hiddenPair } from "../dist/client.js";
 import { Browser } from "../dist/index.js";
 import { readWorkbook } from "../dist/records/workbook.js";
-import { records, prepare } from "../dist/records/dataset.js";
+import { records, prepare, transform, readTextRows, encodeRows } from "../dist/records/dataset.js";
 import fs from "node:fs";
 import { parseArgs } from "node:util";
 
 const help = `bowl-session [--json] [--socket PATH --instance ID] COMMAND
+  data inspect|validate|preview|filter|transform|export FILE ... [--plan FILE]
+    Offline. Use - for CSV stdin. --limit N --format csv|tsv|json|jsonl|txt --output FILE --dry-run --rejected
   status
   tabs list
   inspect [fields|links]
@@ -34,6 +36,42 @@ function load(path,limit=16384,binary=false) {
     return new TextDecoder("utf8",{fatal:true}).decode(buf.subarray(0,offset));
   } finally { if(fd!==0)fs.closeSync(fd); }
 }
+async function offline(){
+  const {values:v,positionals:[action,...files]}=parseArgs({args:process.argv.slice(3),allowPositionals:true,options:{
+    plan:{type:"string"},output:{type:"string"},format:{type:"string"},limit:{type:"string"},
+    json:{type:"boolean"},help:{type:"boolean",short:"h"},"dry-run":{type:"boolean"},rejected:{type:"boolean"}
+  }});
+  if(v.help)return console.log(help);
+  if(!["inspect","validate","preview","filter","transform","export"].includes(action)||!files.length||files.length>4||
+     files.filter(f=>f==="-").length>1)throw Error("Choose a data command and 1–4 source files. Use - for CSV stdin.");
+  if(v.plan==="-")throw Error("Choose a local plan file");
+  const tables=[];
+  for(const file of files){
+    try{
+      tables.push(/\.xlsx$/i.test(file)?await readWorkbook(load(file,2097152,true)):
+        readTextRows(load(file,2097152),file==="-"?"csv":file));
+    }catch(e){throw Error("Check source "+(tables.length+1)+" format, size, headers and permissions. "+(e instanceof SyntaxError?"Invalid JSON":e.message));}
+  }
+  let plan={version:1};
+  if(v.plan)try{plan=JSON.parse(load(v.plan));}catch{throw Error("Cannot read plan JSON");}
+  const {rows,rejected,columns,groups}=transform(tables,plan);
+  const summary={sources:tables.map(t=>t.length),columns,accepted:rows.length,rejected:rejected.length,groups:groups.length};
+  const info=v["dry-run"]||["inspect","validate"].includes(action);
+  const limit=Number(v.limit??(action==="preview"?10:10000));
+  if(!Number.isInteger(limit)||limit<1||limit>10000)throw Error("Use --limit 1 to 10000");
+  const selected=v.rejected?rejected.map(r=>({source:String(r.source),row:String(r.row),reason:r.reason})):rows;
+  const format=v.format??"json";
+  if(v.json&&format!=="json")throw Error("Choose one output format");
+  const result=info?JSON.stringify(summary)+"\n":encodeRows(selected.slice(0,limit),format);
+  if(!info)console.error(JSON.stringify({...summary,truncated:selected.length>limit}));
+  if(v.output&&v["dry-run"])throw Error("Dry run cannot write output");
+  if(v.output){
+    const fd=fs.openSync(v.output,"wx",0o600);
+    try{fs.writeFileSync(fd,result);fs.fsyncSync(fd);}
+    finally{fs.closeSync(fd);}
+  }else process.stdout.write(result);
+  if(action==="validate"&&rejected.length)process.exitCode=1;
+}
 let client, job;
 let code = 2;
 process.once("SIGINT", async () => {
@@ -41,6 +79,9 @@ process.once("SIGINT", async () => {
   try { await job?.cancel(); } finally { await client?.disconnect(); }
 });
 try {
+  if(process.argv[2]==="data")await offline();
+  else if(process.argv[2]==="--version")console.log("0.1.0-alpha.2");
+  else {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
@@ -139,6 +180,7 @@ try {
       fs.writeFileSync(values.output,encoded,{flag:"wx",mode:0o600,flush:true});
       console.error("Saved JSON. Check more and truncated flags before using the results.");
     } else process.stdout.write(encoded);
+  }
   }
 } catch (error) {
   if (!process.exitCode) process.exitCode = code;
