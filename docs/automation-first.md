@@ -4,7 +4,30 @@ Use the matching browser pin in protocol/pin.json. Both clients require an expli
 
 Use Browser.current() once in a trusted script launched for the active page. It reads a one-use pairing request from descriptor 3. Use Browser.connect with the socket and instance for a separately launched program. Never put the pairing code in command arguments. Close Python connections with a context manager and await disconnect() in a JavaScript finally block.
 
-## Linux terminal
+## Test the active tab on a public page
+
+Use the [matching browser checkout](https://github.com/0xBokare/Bowl/tree/phase-17/automation-first) at the revision in protocol/pin.json. Follow its [Linux setup](https://github.com/0xBokare/Bowl/blob/phase-17/automation-first/docs/script-runner.md) to install both SDKs in a clean project. The public examples are in the browser checkout. The SDK examples named active.py and active.mjs are shorter title-only examples.
+
+From the Linux terminal used for setup, with BOWL_SOURCE pointing to the browser checkout, copy the examples to a new folder within the project. Use the project root as the trusted folder in Bowl.
+
+```sh
+cd "$HOME/bowl-practice"
+mkdir public-check
+cp "$BOWL_SOURCE"/tests/public/active.{py,mjs} public-check/
+```
+
+Review both files. Enable the automation server, open https://www.python.org/ in a regular tab and run one command at a time.
+
+```sh
+bowl -a -s public-check/active.py --interpreter "$PWD/.venv/bin/python"
+bowl -a -s public-check/active.mjs
+```
+
+Check the origin before approving metadata and read-only DOM access. Each program checks the title, finds links and prints `www.python.org 80`. The number is the average of three sample marks in the code. Repeat on https://playwright.dev/ for `playwright.dev 80`. To run graphically, open public-check/active.mjs in Project and select **Run on active tab**. Inspect Output.
+
+The launcher supplies a single-use request. Do not set socket variables for these examples. If you switch tabs during review, stop and relaunch on the intended document. A blocked or unloaded page can fail the link check. Never use private data in a public form.
+
+## Pair the standalone bowl-session CLI
 
 Set BOWL_SOCKET and BOWL_INSTANCE from Settings → Automation. A fresh code is requested privately on a TTY. Each invocation connects to that specified instance and disconnects afterwards. No remote transport or automatic grants.
 
