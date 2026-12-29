@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: 8e68eada6744544392e98ec1aeb488785828ef39
+          ref: 3b962293c4ad426141500803c3f735b8e6d564b5
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: 8e68eada6744544392e98ec1aeb488785828ef39
+          ref: 3b962293c4ad426141500803c3f735b8e6d564b5
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -145,7 +145,7 @@ jobs:
       - name: Pinned browser source build
         working-directory: .browser
         run: |
-          test "$(git rev-parse HEAD)" = 8e68eada6744544392e98ec1aeb488785828ef39
+          test "$(git rev-parse HEAD)" = 3b962293c4ad426141500803c3f735b8e6d564b5
           node scripts/verify-lock.cjs
           npm ci
           node node_modules/electron/install.js
@@ -185,6 +185,34 @@ jobs:
             label=phase14-$(dirname "$target" | tr / -)
             dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -e -c 'openbox >/tmp/owl14-package-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; NO_AT_BRIDGE=0 ACCESSIBILITY_ENABLED=1 timeout --signal=TERM --kill-after=10s 240s /usr/bin/python3 tests/phase14-sdk-packaged.py "$1" "$2"' _ "$PWD/$target" "$label"
           done
+      - name: Assemble internal data automation bundle from qualified binaries
+        run: |
+          set -euo pipefail
+          kit="$PWD/internal-data"
+          mkdir -p "$kit/sdk" "$kit/examples" "$kit/docs"
+          cp retrieved/python/*.whl retrieved/python/*.tar.gz retrieved/javascript/*.tgz retrieved/pin.json "$kit/sdk/"
+          cp .browser/dist/*.AppImage "$kit/Bowl.AppImage"
+          cp -r .browser/bin "$kit/"
+          cp -r .browser/examples/{registration,college,file-reports,data-automation} "$kit/examples/"
+          cp .browser/docs/{data-automation,data-transformation,script-runner}.md "$kit/docs/"
+          cp .browser/LICENSE "$kit/"
+          cp .browser/docs/data-automation.md "$kit/README.md"
+          printf 'Browser %s\nSDK %s\n' "$(git -C .browser rev-parse HEAD)" "$(git rev-parse HEAD)" > "$kit/REVISIONS"
+          python3 -m venv /tmp/bowl-sheet-builder
+          /tmp/bowl-sheet-builder/bin/pip install -r "$kit/examples/data-automation/requirements.txt"
+          (cd "$kit/examples/data-automation"; /tmp/bowl-sheet-builder/bin/python -B fixtures.py)
+          cd "$kit"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          zip -q -r ../Bowl-data-linux-x64.zip .
+          unzip -tq ../Bowl-data-linux-x64.zip
+          cd ..
+          sha256sum Bowl-data-linux-x64.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bowl-data-internal
+          path: Bowl-data-linux-x64.zip
+          if-no-files-found: error
       - name: Preserve only controlled output files
         if: always()
         run: |
@@ -203,3 +231,40 @@ jobs:
             browser-evidence/
             sdk-output/
           if-no-files-found: warn
+
+  data-retrieval:
+    runs-on: ubuntu-24.04
+    needs: browser-integration
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: bowl-data-internal
+      - name: Verify every retrieved file and run the offline exercises
+        run: |
+          set -euo pipefail
+          sha256sum Bowl-data-linux-x64.zip
+          unzip -tq Bowl-data-linux-x64.zip
+          unzip -q Bowl-data-linux-x64.zip -d verified
+          cd verified
+          sha256sum -c SHA256SUMS
+          sha256sum Bowl.AppImage sdk/*.whl sdk/*.tgz sdk/*.tar.gz
+          test "$(node -p "require('./sdk/pin.json').browserRevision")" = "$(awk '/^Browser /{print $2}' REVISIONS)"
+          test "$(awk '/^SDK /{print $2}' REVISIONS)" = "$(git rev-parse --verify HEAD 2>/dev/null || echo "$GITHUB_SHA")"
+          test -x bin/bowl
+          test -x Bowl.AppImage
+          root=$PWD
+          cd examples/data-automation
+          python3 -m venv .venv
+          .venv/bin/pip install "$root"/sdk/*.whl
+          npm init -y >/dev/null
+          npm install --ignore-scripts "$root"/sdk/*.tgz
+          export PATH="$PWD/node_modules/.bin:$root/bin:$PATH"
+          bowl data inspect students.xlsx
+          bowl data transform students.xlsx marks.csv attendance.json --plan rules.json --output verified.json
+          node -e 'const rows=require("./verified.json"); if(rows.length!==2||rows[0].percentage!=="75.00"||rows[1].percentage!=="82.00")throw Error("Parity failure")'
+          .venv/bin/python process.py
+          node process.mjs
+          echo DATA_KIT_VERIFIED

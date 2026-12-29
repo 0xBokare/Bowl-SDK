@@ -131,3 +131,35 @@ bowl-session extract tables --output tables.json
 Field discovery filters the first 100 scanned elements. Check possiblyTruncated. The DOM commands return bounded read-only results. Inspect more and truncated before relying on a list. Use the SDK for pagination. Map exact accessible names, never temporary references. The output option creates a new owner-only JSON file without overwriting an existing one. Treat exported content as private.
 
 Project → Choose data passes 1–16 regular project files of any format as repeated --data and absolute path pairs. For multiple inputs, repeat -d on the CLI. Use argparse with action="append" in Python or parseArgs with multiple:true in Node. Your script and its dependencies handle parsing, filtering and writing. See [two inputs and two exports](https://github.com/0xBokare/Bowl/tree/phase-17/automation-first/examples/file-reports) for working examples. The same script works with `bowl -a -s script.py -d records.csv`. Run File is a local process with no active tab connection. Design a preview mode that never pairs or submits. Review the [college example](https://github.com/0xBokare/Bowl/tree/phase-17/automation-first/examples/college) before adapting it to your form.
+
+## Data automation on the development branches
+
+Read the [Excel and website tutorials](https://github.com/0xBokare/Bowl/blob/phase-17/automation-first/docs/data-automation.md) and [complete plan reference](https://github.com/0xBokare/Bowl/blob/phase-17/automation-first/docs/data-transformation.md). The internal data kit contains matched distributions. Install only reviewed packages locally. For Python use a virtual environment and its python -m pip install -r requirements.txt or python -m pip install . for a pyproject.toml project. Select that interpreter in Project. For Node use npm install or pnpm add with the SDK tarball in package.json projects. Run .mjs or configure ESM. From CommonJS use dynamic import("@bowl/sdk"). Compile TypeScript locally. Local processes have account access to files and the network. A webpage does not receive these capabilities.
+
+### Aliases and files
+
+After the launcher separator pass --alias students=1 --alias marks=2 for two ordered inputs. Aliases do not replace --data. Project generates the same arguments. These helpers only decode paths. They do not pair or grant access.
+
+```python
+import argparse
+from bowl_sdk.records import named_inputs
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--data", action="append", default=[])
+parser.add_argument("--alias", action="append", default=[])
+args = parser.parse_args()
+files = named_inputs(args.data, args.alias)
+```
+
+```js
+import { parseArgs } from "node:util";
+import { namedInputs } from "@bowl/sdk/records";
+
+const repeated = { type: "string", multiple: true };
+const { values } = parseArgs({ options: { data: repeated, alias: repeated } });
+const files = namedInputs(values.data ?? [], values.alias ?? []);
+```
+
+### Offline and live commands
+
+Use bowl-session data inspect, validate, preview, transform, filter or export before pairing. Supply 1–4 source paths, --plan rules.json, --format json, --limit 10 or --output NEW_FILE. CSV stdin uses -. A validated plan can join sources, calculate fields and export separate rejections. The Python tutorial invokes the installed CLI to share the exact TypeScript algorithm. Plain Python scripts can instead use their preferred libraries. Use bowl-session workflow run with the saved workflow ID and a small prepared data file for explicit reviewed execution. Validate inputs and inspect receipts before attempting any continuation.

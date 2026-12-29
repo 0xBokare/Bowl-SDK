@@ -66,3 +66,5 @@ Reload the sample, then run `node javascript/fixture.mjs "$socket" "$instance"`.
 [Saved workflows](docs/studio-workflows.md) · [Extension authoring](docs/extension-development.md) · [Offline diagnostics](docs/diagnostics.md) · [Events and errors](docs/event-lifecycle.md) · [Security](SECURITY.md) · [Draft notes](docs/alpha/notes.md)
 
 Maintained by [0xBokare](https://github.com/0xBokare). No automatic discovery, standing browser grant or remote listener.
+
+[Offline data commands, project aliases and browser scripting](docs/automation-first.md)
