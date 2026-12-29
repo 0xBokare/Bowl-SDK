@@ -3,7 +3,7 @@ import { ReadStream } from "node:tty";
 import { hiddenPair } from "../dist/client.js";
 import { Browser } from "../dist/index.js";
 import { readWorkbook } from "../dist/records/workbook.js";
-import { records, prepare, transform, readTextRows, encodeRows } from "../dist/records/dataset.js";
+import { prepare, transform, readTextRows, encodeRows } from "../dist/records/dataset.js";
 import fs from "node:fs";
 import { parseArgs } from "node:util";
 
@@ -57,8 +57,8 @@ async function offline(){
   const {rows,rejected,columns,groups}=transform(tables,plan);
   const summary={sources:tables.map(t=>t.length),columns,accepted:rows.length,rejected:rejected.length,groups:groups.length};
   const info=v["dry-run"]||["inspect","validate"].includes(action);
-  const limit=Number(v.limit??(action==="preview"?10:10000));
-  if(!Number.isInteger(limit)||limit<1||limit>10000)throw Error("Use --limit 1 to 10000");
+  const limit=Number(v.limit??(action==="preview"?10:40000));
+  if(!Number.isInteger(limit)||limit<1||limit>40000)throw Error("Use --limit 1 to 40000");
   const selected=v.rejected?rejected.map(r=>({source:String(r.source),row:String(r.row),reason:r.reason})):rows;
   const format=v.format??"json";
   if(v.json&&format!=="json")throw Error("Choose one output format");
@@ -122,7 +122,7 @@ try {
          Object.entries(rules).some(([k,v])=>!["required","email","unique","numeric","minimum","sort","field","change","maximum","rename","search","find","replacement"].includes(k)||typeof v!=="string"||v.length>100))
         throw Error("Invalid input mapping");
       const rows=/[.]xlsx$/i.test(values.data)?await readWorkbook(load(values.data,2097152,true)):
-        records(load(values.data,2097152),/[.]json$/i.test(values.data),/[.]tsv$/i.test(values.data)?"\t":",",true);
+        readTextRows(load(values.data,2097152),values.data==="-"?"csv":values.data);
       const result=prepare(rows,rules,true);
       const eligible=result.filter(r=>!r.issues.length);
       if(eligible.length>size&&!values.batch)throw Error("Select --batch 1 through "+Math.ceil(eligible.length/size));
@@ -184,7 +184,7 @@ try {
   }
 } catch (error) {
   if (!process.exitCode) process.exitCode = code;
-  console.error(code === 2 ? error.message : error.code || "SESSION_FAILED");
+  console.error(code === 2 ? (error instanceof SyntaxError ? "Invalid JSON or syntax" : error.message) : error.code || "SESSION_FAILED");
 } finally {
   await client?.disconnect();
 }
