@@ -115,3 +115,19 @@ After a successful manual check, use `systemctl --user enable --now bowl-check.t
 ```
 
 Remove the cron entry to stop those requests. Neither approach installs a Bowl daemon. Do not schedule blind retries of writes.
+
+## Map an authorized form
+
+Use these commands from the operating system terminal after setting BOWL_SOCKET and BOWL_INSTANCE. Each command asks for its own pairing code. The browser launcher also forwards these subcommands when bowl-session is on PATH.
+
+```sh
+bowl-session inspect fields
+bowl-session find 'input'
+bowl-session inspect links
+bowl-session extract links --output links.json
+bowl-session extract tables --output tables.json
+```
+
+Field discovery filters the first 100 scanned elements. Check possiblyTruncated. The DOM commands return bounded read-only results. Inspect more and truncated before relying on a list. Use the SDK for pagination. Map exact accessible names, never temporary references. The output option creates a new owner-only JSON file without overwriting an existing one. Treat exported content as private.
+
+Project → Choose data supplies a text file from the trusted project as two arguments, --data and its absolute path. Use argparse in Python or parseArgs in Node. The same script works with `bowl -a -s script.py -d records.csv`. Run File is a local process with no active tab connection. Design a preview mode that never pairs or submits. Review the [college example](https://github.com/0xBokare/Bowl/tree/phase-17/automation-first/examples/college) before adapting it to your form.

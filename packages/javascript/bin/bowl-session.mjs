@@ -10,7 +10,9 @@ import { parseArgs } from "node:util";
 const help = `bowl-session [--json] [--socket PATH --instance ID] COMMAND
   status
   tabs list
-  inspect
+  inspect [fields|links]
+  find SELECTOR
+  Add --output report.json to a read command to create a new private file.
   extract text|links|tables|images
   workflow validate|run SAVED_ID [--data FILE --input records]
   workflow validate|run descriptor.json -d students.csv [--batch-size N --batch N] [--dry-run]
@@ -42,6 +44,7 @@ try {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      output:{type:"string"},
       json: { type: "boolean" },
       data: { type: "string", short:"d" },
       "batch-size":{type:"string"},batch:{type:"string"},"dry-run":{type:"boolean"},
@@ -91,6 +94,13 @@ try {
     const actions = new Map([
       ["status", ["metadata", b => b.authorizedTab().info()]],
       ["tabs list", ["metadata", b => b.authorizedTabs()]],
+      ["inspect fields", ["discover", async b => {
+        const scan = await b.request("page.scan",{limit:100});
+        const roles = new Set(["textbox","searchbox","spinbutton","combobox","listbox","checkbox","radio","switch","slider","button"]);
+        return {...scan,elements:scan.elements.filter(e=>roles.has(e.role)||["input","textarea","select","button"].includes(e.tag))};
+      }]],
+      ["inspect links", ["dom", b => b.authorizedTab().dom({op:"links"})]],
+      ["find", ["dom", b => b.authorizedTab().domFind(sub)]],
       ["inspect", ["discover", b => b.request("page.scan", {limit: 50})]],
       ["extract text", ["extract", b => b.authorizedTab().extractText()]],
       ["extract links", ["extract", b => b.authorizedTab().extractLinks()]],
@@ -102,7 +112,10 @@ try {
         return job.result;
       }]]
     ]);
-    const entry = actions.get(positionals.slice(0,2).join(" "));
+    if (values.output!==undefined && (!values.output.endsWith(".json") || command==="workflow"))
+      throw Error("Use a new .json output path for a read command");
+    if(command==="find" && (!sub?.trim()||sub.length>200))throw Error("Supply a bounded DOM selector");
+    const entry = actions.get(command==="find"?command:positionals.slice(0,2).join(" "));
     if (!entry || (command === "workflow" ?
       positionals.length !== 3 || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) :
       positionals.length > 2)) throw Error("INVALID_ARGUMENTS");
@@ -121,7 +134,11 @@ try {
     });
     code = 4;
     const result = await entry[1](client);
-    process.stdout.write(JSON.stringify(result,null,values.json ? 0 : 2)+"\n");
+    const encoded=JSON.stringify(result,null,values.json ? 0 : 2)+"\n";
+    if(values.output){
+      fs.writeFileSync(values.output,encoded,{flag:"wx",mode:0o600,flush:true});
+      console.error("Saved JSON. Check more and truncated flags before using the results.");
+    } else process.stdout.write(encoded);
   }
 } catch (error) {
   if (!process.exitCode) process.exitCode = code;
