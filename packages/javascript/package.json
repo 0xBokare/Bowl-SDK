@@ -23,13 +23,18 @@
     "./records": {
       "types": "./dist/records/dataset.d.ts",
       "import": "./dist/records/dataset.js"
+    },
+    "./workbook": {
+      "types": "./dist/records/workbook.d.ts",
+      "import": "./dist/records/workbook.js"
     }
   },
   "files": [
     "dist",
     "LICENSE",
     "README.md",
-    "bin/bowl-session.mjs"
+    "bin/bowl-session.mjs",
+    "bin/workbook.py"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node ../../scripts/copy-contract.mjs",

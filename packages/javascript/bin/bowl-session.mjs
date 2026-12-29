@@ -2,6 +2,7 @@
 import { ReadStream } from "node:tty";
 import { hiddenPair } from "../dist/client.js";
 import { Browser } from "../dist/index.js";
+import { readWorkbook } from "../dist/records/workbook.js";
 import { records, prepare } from "../dist/records/dataset.js";
 import fs from "node:fs";
 import { parseArgs } from "node:util";
@@ -12,21 +13,22 @@ const help = `bowl-session [--json] [--socket PATH --instance ID] COMMAND
   inspect
   extract text|links|tables|images
   workflow validate|run SAVED_ID [--data FILE --input records]
-  workflow validate|run descriptor.json -d students.csv
+  workflow validate|run descriptor.json -d students.csv [--batch-size N --batch N] [--dry-run]
 Use Settings → Automation for the instance, local socket and one-use code.
 The pairing code is prompted privately. Only the approved tab is visible.`;
-function load(path) {
+function load(path,limit=16384,binary=false) {
   const fd = path === "-" ? 0 : fs.openSync(path,fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
   try {
     if(fd!==0 && !fs.fstatSync(fd).isFile())throw Error("File required");
-    const buf=Buffer.alloc(16385);
+    const buf=Buffer.alloc(limit+1);
     let offset=0;
     while(offset<buf.length){
       const n=fs.readSync(fd,buf,offset,buf.length-offset,null);
       if(!n)break;
       offset+=n;
     }
-    if(offset>16384)throw Error("Input exceeds 16 KiB");
+    if(offset>limit)throw Error("Input exceeds the allowed size");
+    if(binary)return buf.subarray(0,offset);
     return new TextDecoder("utf8",{fatal:true}).decode(buf.subarray(0,offset));
   } finally { if(fd!==0)fs.closeSync(fd); }
 }
@@ -42,6 +44,7 @@ try {
     options: {
       json: { type: "boolean" },
       data: { type: "string", short:"d" },
+      "batch-size":{type:"string"},batch:{type:"string"},"dry-run":{type:"boolean"},
       input: { type: "string" },
       socket: { type: "string" },
       instance: { type: "string" },
@@ -52,6 +55,13 @@ try {
     console.log(help);
   } else {
     let [command, sub, id] = positionals;
+    if(values["dry-run"]){
+      if(command!=="workflow"||sub!=="run")throw Error("Use workflow run for validation-only mode");
+      positionals[1]="validate";
+    }
+    const size=Number(values["batch-size"]??20),batch=Number(values.batch??1);
+    if(!Number.isInteger(size)||size<1||size>20||!Number.isInteger(batch)||batch<1||batch>10000||
+      ((values.batch||values["batch-size"])&&!values.data))throw Error("Use a data file and 1–20 rows per batch");
     let inputs;
     if(values.data || values.input){
       if(command!=="workflow" || !values.data)throw Error("Expected workflow and --data");
@@ -67,12 +77,15 @@ try {
          !rules || typeof rules!=="object" || Array.isArray(rules) ||
          Object.entries(rules).some(([k,v])=>!["required","email","unique","numeric","minimum","sort","field","change","maximum","rename","search","find","replacement"].includes(k)||typeof v!=="string"||v.length>100))
         throw Error("Invalid input mapping");
-      const rows=records(load(values.data),/\.json$/i.test(values.data),/\.tsv$/i.test(values.data)?"\t":",");
-      const result=prepare(rows,rules);
-      const accepted=result.filter(r=>!r.issues.length).map(r=>r.output);
+      const rows=/[.]xlsx$/i.test(values.data)?await readWorkbook(load(values.data,2097152,true)):
+        records(load(values.data,2097152),/[.]json$/i.test(values.data),/[.]tsv$/i.test(values.data)?"\t":",",true);
+      const result=prepare(rows,rules,true);
+      const eligible=result.filter(r=>!r.issues.length);
+      if(eligible.length>size&&!values.batch)throw Error("Select --batch 1 through "+Math.ceil(eligible.length/size));
+      const accepted=eligible.slice((batch-1)*size,batch*size).map(r=>r.output);
       const value=JSON.stringify(accepted);
       if(!accepted.length||value.length>512)throw Error("Supply a nonempty batch of at most 512 serialized characters");
-      console.error(JSON.stringify({accepted:accepted.length,skipped:result.filter(r=>r.issues.length).map(({index,issues})=>({index,issues}))}));
+      console.error(JSON.stringify({accepted:accepted.length,batch,total:eligible.length,skippedCount:result.length-eligible.length,skipped:result.filter(r=>r.issues.length).slice(0,100).map(({index,issues})=>({index,issues}))}));
       inputs={[name]:value};
     }
     const actions = new Map([

@@ -21,7 +21,7 @@ Repository = "https://github.com/0xBokare/Bowl-SDK"
 where = ["src"]
 
 [tool.setuptools.package-data]
-bowl_sdk = ["py.typed", "protocol/*.json"]
+bowl_sdk = ["py.typed", "protocol/*.json", "protocol/*.txt"]
 
 [tool.ruff]
 target-version = "py310"
