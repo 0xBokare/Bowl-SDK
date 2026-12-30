@@ -29,7 +29,7 @@ The launcher supplies a single-use request. Do not set socket variables for thes
 
 ## Pair the standalone bowl-session CLI
 
-Set BOWL_SOCKET and BOWL_INSTANCE from Settings → Automation. A fresh code is requested privately on a TTY. Each invocation connects to that specified instance and disconnects afterwards. No remote transport or automatic grants.
+Set BOWL_SOCKET and BOWL_INSTANCE from Toolbox preferences → Automation. A fresh code is requested privately on a TTY. Each invocation connects to that specified instance and disconnects afterwards. No remote transport or automatic grants.
 
 ```sh
 bowl-session status
