@@ -36,18 +36,28 @@ test("ambiguous input options stop before opening a file or pairing", () => {
   assert.match(data.stderr, /one nonempty --data/);
 });
 
-test("offline XLSX export round trips without overwriting existing files", async (t) => {
+test("offline XLSX round trip and collision", async (t) => {
   const fs = await import("node:fs");
   const path = await import("node:path");
-  const root = fs.mkdtempSync(path.join((await import("node:os")).tmpdir(), "bowl-test-"));
+  const { tmpdir } = await import("node:os");
+  const root = fs.mkdtempSync(path.join(tmpdir(), "bowl-test-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const source = path.join(root, "नाव test.csv");
   const output = path.join(root, "results.xlsx");
   fs.writeFileSync(source, "id,name\n00001,=1+1\n00002,सई\n");
-  const args = ["data","export",source,"--format","xlsx","--output",output];
+  const args = [
+    "data",
+    "export",
+    source,
+    "--format",
+    "xlsx",
+    "--output",
+    output,
+  ];
   assert.equal(run(...args).status, 0);
   assert.notEqual(run(...args).status, 0);
-  assert.deepEqual(JSON.parse(run("data","preview",output).stdout), [
-    {id:"00001",name:"=1+1"}, {id:"00002",name:"सई"}
+  assert.deepEqual(JSON.parse(run("data", "preview", output).stdout), [
+    { id: "00001", name: "=1+1" },
+    { id: "00002", name: "सई" },
   ]);
 });

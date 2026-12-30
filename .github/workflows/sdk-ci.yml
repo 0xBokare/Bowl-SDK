@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: b497aa73c5d35cd78267c8cc5b0bd5d44d7d56e1
+          ref: b54f8bfaba37a4b04be5e73618265d797f4df4ea
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: b497aa73c5d35cd78267c8cc5b0bd5d44d7d56e1
+          ref: b54f8bfaba37a4b04be5e73618265d797f4df4ea
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -145,7 +145,7 @@ jobs:
       - name: Pinned browser source build
         working-directory: .browser
         run: |
-          test "$(git rev-parse HEAD)" = b497aa73c5d35cd78267c8cc5b0bd5d44d7d56e1
+          test "$(git rev-parse HEAD)" = b54f8bfaba37a4b04be5e73618265d797f4df4ea
           node scripts/verify-lock.cjs
           npm ci
           node node_modules/electron/install.js
@@ -194,7 +194,7 @@ jobs:
           cp .browser/dist/*.AppImage "$kit/Bowl.AppImage"
           cp -r .browser/bin "$kit/"
           cp -r .browser/examples/{registration,college,file-reports,data-automation} "$kit/examples/"
-          cp .browser/docs/{data-automation,data-transformation,script-runner}.md "$kit/docs/"
+          cp .browser/docs/{data-automation,data-transformation,script-runner,core-product-requirements,toolbox,settings,physical-core}.md "$kit/docs/"
           cp .browser/LICENSE "$kit/"
           cp .browser/docs/data-automation.md "$kit/README.md"
           printf 'Browser %s\nSDK %s\n' "$(git -C .browser rev-parse HEAD)" "$(git rev-parse HEAD)" > "$kit/REVISIONS"
@@ -204,14 +204,14 @@ jobs:
           cd "$kit"
           find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
           sha256sum -c SHA256SUMS
-          zip -q -r ../Bowl-data-linux-x64.zip .
-          unzip -tq ../Bowl-data-linux-x64.zip
+          zip -q -r ../Bowl-Core-Automation-Kali-x64.zip .
+          unzip -tq ../Bowl-Core-Automation-Kali-x64.zip
           cd ..
-          sha256sum Bowl-data-linux-x64.zip
+          sha256sum Bowl-Core-Automation-Kali-x64.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: bowl-data-internal
-          path: Bowl-data-linux-x64.zip
+          path: Bowl-Core-Automation-Kali-x64.zip
           if-no-files-found: error
       - name: Preserve only controlled output files
         if: always()
@@ -245,9 +245,9 @@ jobs:
       - name: Verify every retrieved file and run the offline exercises
         run: |
           set -euo pipefail
-          sha256sum Bowl-data-linux-x64.zip
-          unzip -tq Bowl-data-linux-x64.zip
-          unzip -q Bowl-data-linux-x64.zip -d verified
+          sha256sum Bowl-Core-Automation-Kali-x64.zip
+          unzip -tq Bowl-Core-Automation-Kali-x64.zip
+          unzip -q Bowl-Core-Automation-Kali-x64.zip -d verified
           cd verified
           sha256sum -c SHA256SUMS
           sha256sum Bowl.AppImage sdk/*.whl sdk/*.tgz sdk/*.tar.gz
@@ -264,6 +264,9 @@ jobs:
           export PATH="$PWD/node_modules/.bin:$root/bin:$PATH"
           bowl data inspect students.xlsx
           bowl data transform students.xlsx marks.csv attendance.json --plan rules.json --output verified.json
+          bowl data export students.xlsx marks.csv attendance.json --plan rules.json --format xlsx --output verified.xlsx
+          bowl data transform verified.xlsx --output roundtrip.json
+          cmp verified.json roundtrip.json
           node -e 'const rows=require("./verified.json"); if(rows.length!==2||rows[0].percentage!=="75.00"||rows[1].percentage!=="82.00")throw Error("Parity failure")'
           .venv/bin/python process.py
           node process.mjs
