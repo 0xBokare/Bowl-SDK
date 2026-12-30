@@ -92,7 +92,7 @@ Select a one-based batch after filtering. Choose 1–20 rows and reduce the size
 bowl-session workflow run "$WORKFLOW_ID" -d students.xlsx --input records --batch-size 2 --batch 1 --dry-run
 ```
 
-Inspect the selected records before removing --dry-run. Reconcile each receipt before changing batches. Session clients cannot launch host processors, resume local checkpoints or claim the local batch approval. For those tasks use the [browser project guide](https://github.com/0xBokare/Bowl/blob/phase-17/automation-first/docs/script-runner.md).
+Inspect the selected records before removing --dry-run. Reconcile each receipt before changing batches. The bowl-session CLI cannot launch host processors or claim a prior approval. For larger receipt batches use the reviewed project API below. For those tasks use the [browser project guide](https://github.com/0xBokare/Bowl/blob/phase-17/automation-first/docs/script-runner.md).
 
 ## Schedule a read-only check on Linux
 
@@ -170,7 +170,7 @@ In the development browser open a trusted Project and choose a .py, .js, .mjs or
 
 ## Preparing 100-row browser runs
 
-Python and Node projects can prepare CSV files for the browser's Workflows panel. In the internal kit, follow docs/batch-processing.md with examples/registration/hundred.csv and hundred.json. The larger reviewed mode requires a unique mapped receipt ID, exact per-row confirmations, stable controls and the same active document. It runs locally through Workflows. SDK session quotas and the bowl-session batch size are unchanged. Use the completed receipt count and masked row report for reconciliation.
+Python and Node projects can prepare CSV files for the browser's Workflows panel. In the internal kit, follow docs/batch-processing.md with examples/registration/hundred.csv and hundred.json. The larger reviewed mode requires a unique mapped receipt ID, exact per-row confirmations, stable controls and the same active document. Run it through Workflows or the reviewed project API below. Ordinary SDK write quotas and the bowl-session batch size are unchanged. Use the completed receipt count and masked row report for reconciliation.
 
 ### Reviewed project API
 

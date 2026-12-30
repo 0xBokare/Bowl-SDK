@@ -287,7 +287,11 @@ export class Page {
     ref?: string,
     options?: RequestOptions,
   ) {
-    return this.request("page.save", ref ? { format, ref } : { format }, options);
+    return this.request(
+      "page.save",
+      ref ? { format, ref } : { format },
+      options,
+    );
   }
   evidence(
     format: "html" | "png" | "responses" = "html",
