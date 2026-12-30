@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: d3eeac6b1a5e8c9a982a6b925cda57391e847a3b
+          ref: fc80057f465d972fa035a5c6bf69de6da3cb2b7a
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: d3eeac6b1a5e8c9a982a6b925cda57391e847a3b
+          ref: fc80057f465d972fa035a5c6bf69de6da3cb2b7a
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -145,7 +145,7 @@ jobs:
       - name: Pinned browser source build
         working-directory: .browser
         run: |
-          test "$(git rev-parse HEAD)" = d3eeac6b1a5e8c9a982a6b925cda57391e847a3b
+          test "$(git rev-parse HEAD)" = fc80057f465d972fa035a5c6bf69de6da3cb2b7a
           node scripts/verify-lock.cjs
           npm ci
           node node_modules/electron/install.js
@@ -198,6 +198,7 @@ jobs:
           cp .browser/LICENSE "$kit/"
           cp .browser/docs/data-automation.md "$kit/README.md"
           echo "See examples/project/README.md for field insertion, TXT input with helpers and scheduled Markdown processing." >> "$kit/README.md"
+          echo "For 100 reviewed registrations see docs/batch-processing.md and examples/registration/hundred.json." >> "$kit/README.md"
           printf 'Browser %s\nSDK %s\n' "$(git -C .browser rev-parse HEAD)" "$(git rev-parse HEAD)" > "$kit/REVISIONS"
           python3 -m venv /tmp/bowl-sheet-builder
           /tmp/bowl-sheet-builder/bin/pip install -r "$kit/examples/data-automation/requirements.txt"

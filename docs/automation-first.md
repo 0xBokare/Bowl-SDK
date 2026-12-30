@@ -167,3 +167,7 @@ Use bowl-session data inspect, validate, preview, transform, filter or export be
 ### Multiple project files
 
 In the development browser open a trusted Project and choose a .py, .js, .mjs or .cjs source file. Use Insert page fields for individual SDK calls. See [reusable projects](https://github.com/0xBokare/Bowl/tree/phase-17/automation-first/examples/project) for a Python helper and data example, plus a Node Markdown queue. Local scripts have normal account permissions. Additional local execution time does not extend SDK pairing, grants or request limits.
+
+## Preparing 100-row browser runs
+
+Python and Node projects can prepare CSV files for the browser's Workflows panel. In the internal kit, follow docs/batch-processing.md with examples/registration/hundred.csv and hundred.json. The larger reviewed mode requires a unique mapped receipt ID, exact per-row confirmations, stable controls and the same active document. It runs locally through Workflows. SDK session quotas and the bowl-session batch size are unchanged. Use the completed receipt count and masked row report for reconciliation.
