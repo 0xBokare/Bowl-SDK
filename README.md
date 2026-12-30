@@ -68,3 +68,9 @@ Reload the sample, then run `node javascript/fixture.mjs "$socket" "$instance"`.
 Maintained by [0xBokare](https://github.com/0xBokare). No automatic discovery, standing browser grant or remote listener.
 
 [Offline data commands, project aliases and browser scripting](docs/automation-first.md)
+
+### Two-way automation on the development branch
+
+Use the trusted project interpreter and ordinary libraries alongside `from bowl_sdk import Browser` or `import { Browser } from "@bowl/sdk"`. Scripts run with the permissions of your OS account. Review them before running. Use the project environment for optional dependencies. Browser authorization covers the target document only.
+
+Use `bowl-session data export students.xlsx marks.csv attendance.json --plan rules.json --format xlsx --output selected.xlsx` offline with the browser tutorial files. XLSX requires Linux Python 3. Data is written as literal text to a new file and verified by reading the workbook back. Repeat with a fresh destination for another format. A left join uses `"join":"left"` with a shared key and blanks for unmatched secondary fields. Reject duplicate keys. Group predicates with `groups` entries containing `match` and `filters`. JavaScript and TypeScript can import `transform` from `@bowl/sdk/records`. Python can use Decimal and ordinary table libraries or invoke the same offline CLI.
