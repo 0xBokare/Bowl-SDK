@@ -256,7 +256,7 @@ class Page:
     def save_evidence(
         self, format: Literal["pdf", "element", "full"], *, ref: str | None = None
     ) -> dict[str, bool]:
-        args = {"format": format}
+        args: dict[str, str] = {"format": format}
         if ref is not None:
             args["ref"] = ref
         return self._req("page.save", args)
