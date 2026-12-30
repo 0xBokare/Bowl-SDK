@@ -17,6 +17,7 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 | --- | --- | --- |
 | `class Browser()` | Handle or result provided by the SDK · local | `Browser` |
 | `current(*, capabilities: Sequence[Capability]=('metadata',)) -> Browser` | Read current · local | `browser.current()` |
+| `next_stage(*, capabilities: Sequence[Capability]=('metadata',)) -> Browser` | Read next_stage · local | `browser.next_stage()` |
 | `connect(socket_path: str, instance: str, *, capabilities: Sequence[Capability]=('metadata',), label: str='Python SDK', credential_provider: Callable[[], str] \| None=None) -> Browser` | Pair through a copied local endpoint and one-time code · pairing | `Browser.connect(socket_path, instance)` |
 | `closed -> bool` | Inspect connection state · local | `browser.closed` |
 | `request(method: str, params: dict[str, Any] \| None=None) -> Any` | Send a schema-checked method and wait · per method | `browser.request(method, params)` |
@@ -24,6 +25,7 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 | `workflow_support() -> dict[str, int]` | Use workflow.support · metadata | `browser.workflow_support()` |
 | `validate_workflow(workflow_id: str, *, inputs: dict[str, str] \| None=None) -> dict[str, int]` | Use workflow.validate · interact | `browser.validate_workflow(workflow_id)` |
 | `run_workflow(workflow_id: str, *, inputs: dict[str, str] \| None=None) -> Operation` | Use workflow.run · interact | `browser.run_workflow(workflow_id)` |
+| `run_batch(workflow_id: str, records: Sequence[dict[str, str]]) -> Operation` | Read run_batch · local | `browser.run_batch(workflow_id, records)` |
 | `workflow_status(operation: Operation) -> dict[str, Any]` | Use workflow.status · interact | `browser.workflow_status(operation)` |
 | `pause_workflow(operation: Operation) -> dict[str, Any]` | Use workflow.pause · interact | `browser.pause_workflow(operation)` |
 | `resume_workflow(operation: Operation) -> dict[str, Any]` | Use workflow.resume · interact | `browser.resume_workflow(operation)` |
@@ -62,6 +64,9 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 | `dom_find(query: str, *, offset: int=0) -> DOMPage` | Use dom.read · dom | `page.dom_find(query)` |
 | `title() -> str` | Use page.title · metadata | `page.title()` |
 | `origin() -> str` | Read the authorized origin only · metadata | `page.origin()` |
+| `attach(field_id: str) -> dict[str, int]` | Use page.attach · interact | `page.attach(field_id)` |
+| `download(url: str) -> dict[str, bool]` | Use page.download · interact | `page.download(url)` |
+| `save_evidence(format: Literal['pdf', 'element', 'full'], *, ref: str \| None=None) -> dict[str, bool]` | Read save_evidence · local | `page.save_evidence(format)` |
 | `evidence(format: Literal['html', 'png', 'responses']='html') -> dict[str, Any]` | Use page.evidence · extract | `page.evidence(format)` |
 | `info() -> PageInfo` | Use page.info · metadata | `page.info()` |
 | `tab_info() -> PageInfo` | Use tab.info · metadata | `page.tab_info()` |

@@ -408,7 +408,8 @@ class Client:
     def start(self, method: str, params: dict[str, Any] | None = None) -> Operation:
         if method not in METHODS:
             raise error("UNSUPPORTED_METHOD")
-        return self._start(method, {} if params is None else params, 125 if method == "workflow.run" else 40)
+        limit = {"workflow.run": 125, "workflow.batch": 1805}.get(method, 40)
+        return self._start(method, {} if params is None else params, limit)
 
     def request(self, method: str, params: dict[str, Any] | None = None) -> Any:
         return self.start(method, params).result()

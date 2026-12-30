@@ -472,7 +472,11 @@ export class Client {
     const { id, result } = this.exchange(
       method,
       params,
-      method === "workflow.run" ? 125000 : 40000,
+      method === "workflow.batch"
+        ? 1805000
+        : method === "workflow.run"
+          ? 125000
+          : 40000,
     );
     const operation = new Operation<M>(id, result, this);
     if (options.signal) {

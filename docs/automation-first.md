@@ -171,3 +171,11 @@ In the development browser open a trusted Project and choose a .py, .js, .mjs or
 ## Preparing 100-row browser runs
 
 Python and Node projects can prepare CSV files for the browser's Workflows panel. In the internal kit, follow docs/batch-processing.md with examples/registration/hundred.csv and hundred.json. The larger reviewed mode requires a unique mapped receipt ID, exact per-row confirmations, stable controls and the same active document. It runs locally through Workflows. SDK session quotas and the bowl-session batch size are unchanged. Use the completed receipt count and masked row report for reconciliation.
+
+### Reviewed project API
+
+Use Browser.current in a launched project. With metadata, discover, extract and interact call `browser.run_batch(workflow_id, rows).result()` or `await (await browser.runBatch(workflowId, rows)).result`. Rows are string dictionaries. This negotiates workflow.batchSupport and submits the saved browser receipt workflow for review. It consumes all remaining write authority and requires an unused write quota. The record JSON must fit 28,000 characters and the 32 KiB wire frame. Status, pause, resume and cancellation use the same operation handle as run_workflow. Ordinary scripts retain the 12-write cap.
+
+Use `page.attach("fileId")` with discover and interact to open a browser-owned chooser. Never pass a path. With navigate and interact, page.download(url) requests a reviewed same-origin download. Verify completion in Downloads. With extract, page.save_evidence("pdf") or page.saveEvidence("pdf") opens a save dialog. Use full for a PNG or element with a fresh scan reference for a crop. Check the visible page for private content. JavaScript calls return promises.
+
+After an approved same-origin navigate or reload in a project, request a fresh client with Browser.next_stage in Python or await Browser.nextStage in Node. Pass capabilities again and check the new destination. Old grants and references expire. Up to nine additional stages are possible within the original script deadline. Stop All prevents further pairing on that launch. A failed operation may have committed. Never automatically submit again.

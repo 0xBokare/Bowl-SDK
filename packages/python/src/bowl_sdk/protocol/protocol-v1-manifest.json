@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "browserRevision": "2c1f62a8b81ba41768e9c85954853fc7920b565d",
-  "schemaSha256": "fca2c39b874d5674eb985115de765fa6ed0f67cc62f1da1a12924cabbbbc314a",
+  "browserRevision": "51eb320da8bc4337d245da192ec0baa89e3c59bb",
+  "schemaSha256": "0165f17e62c2664a4cfb3a137fc6447f3cbdabbbb65ed9047a9094732de71f18",
   "platform": "linux-x64",
   "methods": [
     "session.connect",
@@ -52,6 +52,11 @@
     "dom.style",
     "dom.accessibility",
     "dom.highlight",
+    "workflow.batchSupport",
+    "workflow.batch",
+    "page.attach",
+    "page.download",
+    "page.save",
     "workflow.validate",
     "workflow.run",
     "workflow.pause",

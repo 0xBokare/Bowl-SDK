@@ -25,6 +25,53 @@ export class Browser {
   ): Promise<Browser> {
     if (process.env.BOWL_RUN !== "1") throw error("INVALID_REQUEST");
     delete process.env.BOWL_RUN;
+    let raw = "";
+    const pipe = new Socket({ fd: 3, readable: true, writable: false });
+    pipe.setEncoding("utf8");
+    for await (const chunk of pipe) {
+      raw += chunk;
+      if (raw.length > 8192) throw error("INVALID_REQUEST");
+    }
+    return this.launch(raw, capabilities);
+  }
+  private static stages?: Socket;
+  static async nextStage(
+    capabilities: ConnectOptions["capabilities"] = ["metadata"],
+  ): Promise<Browser> {
+    if (process.env.BOWL_STAGES !== "1") throw error("INVALID_REQUEST");
+    const pipe = (this.stages ??= new Socket({ fd: 4 }));
+    if (pipe.destroyed || pipe.listenerCount("data"))
+      throw error("INVALID_REQUEST");
+    pipe.ref();
+    const raw = await new Promise<string>((resolve, reject) => {
+      let text = "";
+      const cleanup = () => {
+        pipe.off("data", read);
+        pipe.off("close", fail);
+        pipe.off("error", fail);
+        pipe.unref();
+      };
+      const fail = () => {
+        cleanup();
+        reject(error("INVALID_REQUEST"));
+      };
+      const read = (chunk: Buffer) => {
+        text += chunk.toString();
+        if (text.length > 8192) return fail();
+        if (text.endsWith("\n")) {
+          cleanup();
+          resolve(text);
+        }
+      };
+      pipe.on("data", read).once("close", fail).once("error", fail);
+      pipe.write("next\n");
+    });
+    return this.launch(raw, capabilities);
+  }
+  private static async launch(
+    raw: string,
+    capabilities: ConnectOptions["capabilities"],
+  ): Promise<Browser> {
     let ticket: {
       sessionMs?: number;
       socketPath: string;
@@ -32,13 +79,6 @@ export class Browser {
       code: string;
     };
     try {
-      const pipe = new Socket({ fd: 3, readable: true, writable: false });
-      let raw = "";
-      pipe.setEncoding("utf8");
-      for await (const chunk of pipe) {
-        raw += chunk;
-        if (raw.length > 8192) throw error("INVALID_REQUEST");
-      }
       ticket = JSON.parse(raw);
       if (
         ![ticket.socketPath, ticket.instance, ticket.code].every(
@@ -114,13 +154,25 @@ export class Browser {
     await this.request("workflow.validate", params);
     return this.start("workflow.run", params, options);
   }
-  workflowStatus(operation: Operation<"workflow.run">) {
+  async runBatch(
+    workflowId: string,
+    records: readonly Record<string, string>[],
+    options?: RequestOptions,
+  ) {
+    await this.request("workflow.batchSupport", {}, options);
+    return this.start(
+      "workflow.batch",
+      { workflowId, records: JSON.stringify(records) },
+      options,
+    );
+  }
+  workflowStatus(operation: { id: string }) {
     return this.request("workflow.status", { id: operation.id });
   }
-  pauseWorkflow(operation: Operation<"workflow.run">) {
+  pauseWorkflow(operation: { id: string }) {
     return this.request("workflow.pause", { id: operation.id });
   }
-  resumeWorkflow(operation: Operation<"workflow.run">) {
+  resumeWorkflow(operation: { id: string }) {
     return this.request("workflow.resume", { id: operation.id });
   }
   protocolInfo() {
@@ -223,6 +275,19 @@ export class Page {
   }
   info() {
     return this.request("page.info", {});
+  }
+  attach(fieldId: string, options?: RequestOptions) {
+    return this.request("page.attach", { fieldId }, options);
+  }
+  download(url: string, options?: RequestOptions) {
+    return this.request("page.download", { url }, options);
+  }
+  saveEvidence(
+    format: "pdf" | "full" | "element",
+    ref?: string,
+    options?: RequestOptions,
+  ) {
+    return this.request("page.save", ref ? { format, ref } : { format }, options);
   }
   evidence(
     format: "html" | "png" | "responses" = "html",

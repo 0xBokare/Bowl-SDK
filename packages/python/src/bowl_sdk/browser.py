@@ -39,6 +39,26 @@ class Browser:
         try:
             with os.fdopen(3, "rb") as pipe:
                 data = json.loads(pipe.read(8193))
+        except (ValueError, OSError):
+            raise error("INVALID_REQUEST") from None
+        return cls._launch(data, capabilities)
+
+    @classmethod
+    def next_stage(cls, *, capabilities: Sequence[Capability] = ("metadata",)) -> Browser:
+        """Request fresh pairing after an approved same-origin navigation."""
+        if os.environ.get("BOWL_STAGES") != "1":
+            raise error("INVALID_REQUEST")
+        try:
+            os.write(4, b"next\n")
+            with os.fdopen(4, "rb", closefd=False) as pipe:
+                data = json.loads(pipe.readline(8193))
+        except (ValueError, OSError):
+            raise error("INVALID_REQUEST") from None
+        return cls._launch(data, capabilities)
+
+    @classmethod
+    def _launch(cls, data: Any, capabilities: Sequence[Capability]) -> Browser:
+        try:
             if not isinstance(data, dict) or not all(
                 isinstance(data.get(key), str) and data[key] for key in ("socketPath", "instance", "code")
             ):
@@ -111,6 +131,12 @@ class Browser:
         args = self._program(workflow_id, inputs)
         self.request("workflow.validate", args)
         return self.start("workflow.run", args)
+
+    def run_batch(self, workflow_id: str, records: Sequence[dict[str, str]]) -> Operation:
+        """Start one reviewed, saved receipt plan with the supplied records."""
+        self.request("workflow.batchSupport")
+        payload = json.dumps(list(records), ensure_ascii=False, separators=(",", ":"))
+        return self.start("workflow.batch", {"workflowId": workflow_id, "records": payload})
 
     def workflow_status(self, operation: Operation) -> dict[str, Any]:
         return self.request("workflow.status", {"id": operation.id})
@@ -220,6 +246,20 @@ class Page:
 
     def origin(self) -> str:
         return self._req("page.url")["url"]
+
+    def attach(self, field_id: str) -> dict[str, int]:
+        return self._req("page.attach", {"fieldId": field_id})
+
+    def download(self, url: str) -> dict[str, bool]:
+        return self._req("page.download", {"url": url})
+
+    def save_evidence(
+        self, format: Literal["pdf", "element", "full"], *, ref: str | None = None
+    ) -> dict[str, bool]:
+        args = {"format": format}
+        if ref is not None:
+            args["ref"] = ref
+        return self._req("page.save", args)
 
     def evidence(self, format: Literal["html", "png", "responses"] = "html") -> dict[str, Any]:
         """Ask for a reviewed snapshot. PNG data is base64. Check incomplete before use."""
