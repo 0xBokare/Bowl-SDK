@@ -178,6 +178,7 @@
                   "page.title",
                   "page.url",
                   "page.info",
+                  "page.evidence",
                   "page.scan",
                   "element.list",
                   "element.find",
@@ -680,6 +681,7 @@
                   "page.title",
                   "page.url",
                   "page.info",
+                  "page.evidence",
                   "page.scan",
                   "element.list",
                   "element.find",
@@ -1158,6 +1160,7 @@
             "page.title",
             "page.url",
             "page.info",
+            "page.evidence",
             "page.scan",
             "element.list",
             "element.find",
@@ -1626,6 +1629,7 @@
                       "page.title",
                       "page.url",
                       "page.info",
+                      "page.evidence",
                       "page.scan",
                       "element.list",
                       "element.find",
@@ -1997,6 +2001,53 @@
           "documentId",
           "origin",
           "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "page.evidence": {
+      "capability": "extract",
+      "kind": "read",
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "format": {
+            "default": "html",
+            "type": "string",
+            "enum": [
+              "html",
+              "png",
+              "responses"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "html",
+              "png",
+              "responses"
+            ]
+          },
+          "data": {
+            "type": "string",
+            "maxLength": 230000
+          },
+          "incomplete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "format",
+          "data",
+          "incomplete"
         ],
         "additionalProperties": false
       }

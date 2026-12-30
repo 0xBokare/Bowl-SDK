@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
-from typing import Any, Callable, Iterator, Sequence
+from typing import Any, Callable, Iterator, Literal, Sequence
 from .client import Client, Operation, hidden_pair
 from .errors import error
 from .types import (
@@ -45,12 +45,12 @@ class Browser:
                 raise ValueError
         except (ValueError, OSError):
             raise error("INVALID_REQUEST") from None
-        return cls.connect(
-            data["socketPath"],
-            data["instance"],
-            capabilities=capabilities,
-            credential_provider=lambda: data["code"],
-        )
+        duration = data.get("sessionMs", 300000)
+        if type(duration) is not int or not 100 <= duration <= 7800000:
+            raise error("INVALID_REQUEST")
+        client = Client(data["socketPath"], data["instance"])
+        client.authenticate(lambda: data["code"], "Python SDK", capabilities, launch_ms=duration)
+        return cls(client)
 
     @classmethod
     def connect(
@@ -220,6 +220,10 @@ class Page:
 
     def origin(self) -> str:
         return self._req("page.url")["url"]
+
+    def evidence(self, format: Literal["html", "png", "responses"] = "html") -> dict[str, Any]:
+        """Ask for a reviewed snapshot. PNG data is base64. Check incomplete before use."""
+        return self._req("page.evidence", {"format": format})
 
     def info(self) -> PageInfo:
         return self._req("page.info")

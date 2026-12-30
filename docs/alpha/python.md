@@ -62,6 +62,7 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 | `dom_find(query: str, *, offset: int=0) -> DOMPage` | Use dom.read · dom | `page.dom_find(query)` |
 | `title() -> str` | Use page.title · metadata | `page.title()` |
 | `origin() -> str` | Read the authorized origin only · metadata | `page.origin()` |
+| `evidence(format: Literal['html', 'png', 'responses']='html') -> dict[str, Any]` | Use page.evidence · extract | `page.evidence(format)` |
 | `info() -> PageInfo` | Use page.info · metadata | `page.info()` |
 | `tab_info() -> PageInfo` | Use tab.info · metadata | `page.tab_info()` |
 | `scan(limit: int=50) -> Scan` | Discover a bounded set of controls and start a new generation · discover | `page.scan(limit)` |

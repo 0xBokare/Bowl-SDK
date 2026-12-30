@@ -25,7 +25,12 @@ export class Browser {
   ): Promise<Browser> {
     if (process.env.BOWL_RUN !== "1") throw error("INVALID_REQUEST");
     delete process.env.BOWL_RUN;
-    let ticket: { socketPath: string; instance: string; code: string };
+    let ticket: {
+      sessionMs?: number;
+      socketPath: string;
+      instance: string;
+      code: string;
+    };
     try {
       const pipe = new Socket({ fd: 3, readable: true, writable: false });
       let raw = "";
@@ -44,12 +49,20 @@ export class Browser {
     } catch {
       throw error("INVALID_REQUEST");
     }
-    return Browser.connect({
-      socketPath: ticket.socketPath,
-      instance: ticket.instance,
-      credentialProvider: () => ticket.code,
-      capabilities,
-    });
+    const duration = ticket.sessionMs ?? 300000;
+    if (!Number.isInteger(duration) || duration < 100 || duration > 7800000)
+      throw error("INVALID_REQUEST");
+    return new Browser(
+      await Client.connect(
+        {
+          socketPath: ticket.socketPath,
+          instance: ticket.instance,
+          credentialProvider: () => ticket.code,
+          capabilities,
+        },
+        duration,
+      ),
+    );
   }
   static async connect(options: ConnectOptions): Promise<Browser> {
     return new Browser(await Client.connect(options));
@@ -210,6 +223,12 @@ export class Page {
   }
   info() {
     return this.request("page.info", {});
+  }
+  evidence(
+    format: "html" | "png" | "responses" = "html",
+    options?: RequestOptions,
+  ) {
+    return this.request("page.evidence", { format }, options);
   }
   tabInfo() {
     return this.request("tab.info", {});

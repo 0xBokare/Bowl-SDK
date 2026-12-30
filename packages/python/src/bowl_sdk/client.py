@@ -341,7 +341,9 @@ class Client:
             self._terminate("CONNECTION_CLOSED")
         return Operation(self, request_id, p)
 
-    def authenticate(self, provider: Callable[[], str], label: str, capabilities: Sequence[str]) -> None:
+    def authenticate(
+        self, provider: Callable[[], str], label: str, capabilities: Sequence[str], *, launch_ms: int = 300000
+    ) -> None:
         try:
             caps = list(capabilities)
             if (
@@ -381,7 +383,8 @@ class Client:
                 or set(result["capabilities"]) != set(caps)
                 or len(result["capabilities"]) != len(caps)
                 or result["expires"] <= time.time() * 1000
-                or result["expires"] > time.time() * 1000 + LIMITS["sessionMs"] + 1000
+                or result["expires"]
+                > time.time() * 1000 + max(LIMITS["sessionMs"], min(launch_ms, 7800000)) + 1000
                 or result["label"] != label
                 or result["operation"] is not None
                 or result["quota"]["requestsRemaining"] > LIMITS["requests"]

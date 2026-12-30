@@ -157,7 +157,12 @@ export class Client {
     );
     socket.on("close", () => this.terminate("CONNECTION_CLOSED"));
   }
-  static async connect(options: ConnectOptions): Promise<Client> {
+  static async connect(
+    options: ConnectOptions,
+    launchMs = 300000,
+  ): Promise<Client> {
+    if (!Number.isInteger(launchMs) || launchMs < 100 || launchMs > 7800000)
+      throw error("INVALID_REQUEST");
     const before = identity(options.socketPath),
       caps = [...(options.capabilities ?? ["metadata"])];
     if (
@@ -232,7 +237,8 @@ export class Client {
         result.expires <= Date.now() ||
         result.capabilities.length !== caps.length ||
         !caps.every((c) => result.capabilities.includes(c)) ||
-        result.expires > Date.now() + LIMITS.sessionMs + 1000 ||
+        result.expires >
+          Date.now() + Math.max(LIMITS.sessionMs, launchMs) + 1000 ||
         result.label !== (options.label ?? "Node SDK") ||
         result.operation !== null ||
         result.quota.requestsRemaining > LIMITS.requests ||
