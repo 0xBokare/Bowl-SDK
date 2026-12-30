@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: 0849e95ac9d51dd2270af495574d26d7d21baabd
+          ref: 4dcaadea44e0666f743ba3851617409f69ed1cba
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: 0849e95ac9d51dd2270af495574d26d7d21baabd
+          ref: 4dcaadea44e0666f743ba3851617409f69ed1cba
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -145,7 +145,7 @@ jobs:
       - name: Pinned browser source build
         working-directory: .browser
         run: |
-          test "$(git rev-parse HEAD)" = 0849e95ac9d51dd2270af495574d26d7d21baabd
+          test "$(git rev-parse HEAD)" = 4dcaadea44e0666f743ba3851617409f69ed1cba
           node scripts/verify-lock.cjs
           npm ci
           node node_modules/electron/install.js
@@ -193,10 +193,11 @@ jobs:
           cp retrieved/python/*.whl retrieved/python/*.tar.gz retrieved/javascript/*.tgz retrieved/pin.json "$kit/sdk/"
           cp .browser/dist/*.AppImage "$kit/Bowl.AppImage"
           cp -r .browser/bin "$kit/"
-          cp -r .browser/examples/{registration,college,file-reports,data-automation} "$kit/examples/"
+          cp -r .browser/examples/{registration,college,file-reports,data-automation,project} "$kit/examples/"
           cp .browser/docs/{data-automation,data-transformation,script-runner,core-product-requirements,toolbox,settings,physical-core,file-input-output,batch-processing,data-calculations,field-mapping,submission-recovery}.md "$kit/docs/"
           cp .browser/LICENSE "$kit/"
           cp .browser/docs/data-automation.md "$kit/README.md"
+          echo "See examples/project/README.md for field insertion, TXT input with helpers and scheduled Markdown processing." >> "$kit/README.md"
           printf 'Browser %s\nSDK %s\n' "$(git -C .browser rev-parse HEAD)" "$(git rev-parse HEAD)" > "$kit/REVISIONS"
           python3 -m venv /tmp/bowl-sheet-builder
           /tmp/bowl-sheet-builder/bin/pip install -r "$kit/examples/data-automation/requirements.txt"

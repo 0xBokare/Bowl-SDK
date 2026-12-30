@@ -163,3 +163,7 @@ const files = namedInputs(values.data ?? [], values.alias ?? []);
 ### Offline and live commands
 
 Use bowl-session data inspect, validate, preview, transform, filter or export before pairing. Supply 1–4 source paths, --plan rules.json, --format json, --limit 10 or --output NEW_FILE. CSV stdin uses -. A validated plan can join sources, calculate fields and export separate rejections. The Python tutorial invokes the installed CLI to share the exact TypeScript algorithm. Plain Python scripts can instead use their preferred libraries. Use bowl-session workflow run with the saved workflow ID and a small prepared data file for explicit reviewed execution. Validate inputs and inspect receipts before attempting any continuation.
+
+### Multiple project files
+
+In the development browser open a trusted Project and choose a .py, .js, .mjs or .cjs source file. Use Insert page fields for individual SDK calls. See [reusable projects](https://github.com/0xBokare/Bowl/tree/phase-17/automation-first/examples/project) for a Python helper and data example, plus a Node Markdown queue. Local scripts have normal account permissions. Additional local execution time does not extend SDK pairing, grants or request limits.
