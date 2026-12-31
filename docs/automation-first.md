@@ -199,3 +199,7 @@ After a reviewed click that replaces a document, disconnect the old client and r
 ### Restrict a follow-up session to one path
 
 For a multi-page form, disconnect the previous client and request a fresh stage after an approved navigation. With the matching browser you can restrict the next document to the expected same-origin pathname. In Python use `Browser.next_stage(capabilities=["metadata"], expected_path="/registration/stage-two")`. In Node use `await Browser.nextStage(["metadata"], "/registration/stage-two")`. Omit the path for the existing behavior. The optional path accepts up to 160 plain ASCII characters and excludes queries and fragments. A mismatch prevents pairing. A later path change ends the scoped session. These checks do not verify submission success. Check the site's receipt separately.
+
+### Resume a reviewed batch
+
+Use the original saved workflow, record order and values. An edited pending record cannot be skipped as confirmed. The browser binds the pending values to a private digest and checks for overlapping IDs, including identical renamed plans on the same URL path. If a document was replaced, establish fresh authority and reconcile the previous receipt before retrying. A missing receipt does not prove that a write failed. Use the browser's Run history to export separate position reports. Use Data to mark explicit website rejections separately from unresolved records.
