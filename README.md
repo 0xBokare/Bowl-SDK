@@ -1,5 +1,7 @@
 [Post-alpha script and workflow guide](docs/automation-first.md) · Development branch only.
 
+[Alpha 2 installation, offline CSV calculations and active-tab scripts](docs/alpha-2.md)
+
 # Bowl SDK
 
 See the [development guide](docs/automation-first.md) for [live Python and Node checks](docs/automation-first.md#test-the-active-tab-on-a-public-page), offline Excel readers, explicit batch selection and validation before a run.
@@ -22,12 +24,12 @@ The public Alpha 1 tag points to older source. Use the build link in the release
 
 External Python, JavaScript and TypeScript clients must pair with Bowl. Development browser builds can offer **Allow field (60s)** for repeated edits to one control. The browser workspace also has a separate Field script editor for bounded form edits without intermediate popups. [Compare the two paths](docs/api.md#field-approvals-on-development-builds). Alpha 1 retains its original prompts.
 
-## Compatibility
+## Alpha 1 compatibility
 
 | Component | Development and compatibility |
 | --- | --- |
 | Browser | [Bowl 0.1.0-alpha.1 for Linux x64](https://github.com/0xBokare/Bowl/commit/da63ec64b465134184e0893930bbad0f13801894) |
-| SDK | Python 0.1.0a1 · npm 0.1.0-alpha.1 · experimental protocol v1 · [exact pin](protocol/pin.json) |
+| SDK | Python 0.1.0a1 · npm 0.1.0-alpha.1 · experimental protocol v1 · [current Alpha 2 pin](protocol/pin.json) |
 | Clients | Python 3.10+ · Node 22+ ESM · bundled TypeScript declarations |
 
 Use the GitHub release archives. Follow [package verification and filename instructions](docs/alpha/connect.md) before installing. Verify the checksum list and unpack the matching examples first. Serve the loopback demo in [the connection guide](docs/alpha/connect.md). Enable Automation in Settings. Copy only the endpoint and instance into Bash variables as described there. Enter each fresh pairing code at the hidden prompt.

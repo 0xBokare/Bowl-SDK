@@ -1,5 +1,7 @@
 # Connect to Bowl
 
+[Alpha 2 installation, offline CSV calculations and active-tab scripts](../alpha-2.md)
+
 Bowl SDK operates on Linux x64 through an explicitly selected local socket. Use a regular desktop account. For the published SDK, download [Bowl Alpha 1](https://github.com/0xBokare/Bowl/releases/tag/v0.1.0-alpha.1). For a source build, use [the development pin](../protocol-compatibility.md). Use browser and npm version 0.1.0-alpha.1 with Python 0.1.0a1. Protocol v1 remains experimental. Older peers may reject optional methods. Check support before relying on them.
 
 ## Prepare a project

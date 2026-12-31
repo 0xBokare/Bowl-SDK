@@ -1,6 +1,8 @@
 # Automation first · development SDK
 
-Use the matching browser pin in protocol/pin.json. Both clients require an explicitly approved local session. The CLI ships in the JavaScript tarball. Install the tarball in a user-owned npm prefix and add its bin directory to PATH. Node 22+ and Python 3.10+ remain supported.
+[Alpha 2 installation, offline CSV calculations and active-tab scripts](alpha-2.md)
+
+Use the matching browser pin in protocol/pin.json. Both clients require an explicitly approved local session. The JavaScript tarball includes bowl-session. The separate bowl launcher ships in the browser checkout and the Alpha 2 examples ZIP. Install the tarball in a user-owned npm prefix and add its bin directory to PATH. Node 22+ and Python 3.10+ remain supported.
 
 Use Browser.current() once in a trusted script launched for the active page. It reads a one-use pairing request from descriptor 3. Use Browser.connect with the socket and instance for a separately launched program. Never put the pairing code in command arguments. Close Python connections with a context manager and await disconnect() in a JavaScript finally block.
 
