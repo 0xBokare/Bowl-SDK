@@ -64,6 +64,7 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 | `unsubscribe(): Promise<{ subscribed: false; }>;` | Use events.unsubscribe · events | `browser.unsubscribe()` |
 | `nextEvent(timeoutMs?: number): Promise<ProtocolEvent \| null>;` | Read one queued event or return no event · events | `browser.nextEvent(timeoutMs)` |
 | `events(timeoutMs?: number): AsyncGenerator<ProtocolEvent>;` | Iterate until the event wait ends · events | `browser.events(timeoutMs)` |
+| `navigateStage(path: string, capabilities: NonNullable<ConnectOptions["capabilities"]>): Promise<Browser>;` | Read navigateStage · local | `browser.navigateStage(path, capabilities)` |
 | `disconnect(): Promise<void>;` | Use session.disconnect · session | `browser.disconnect()` |
 | `[Symbol.asyncDispose](): Promise<void>;` | Read [Symbol.asyncDispose] · local | `browser[Symbol.asyncDispose]()` |
 

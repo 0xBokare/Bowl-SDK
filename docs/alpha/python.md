@@ -39,6 +39,7 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 | `unsubscribe() -> None` | Use events.unsubscribe · events | `browser.unsubscribe()` |
 | `next_event(timeout: float=5) -> dict[str, Any] \| None` | Read one queued event or return no event · events | `browser.next_event(timeout)` |
 | `events(timeout: float=5) -> Iterator[dict[str, Any]]` | Iterate until the event wait ends · events | `browser.events(timeout)` |
+| `navigate_stage(path: str, *, capabilities: Sequence[Capability]) -> Browser` | Read navigate_stage · local | `browser.navigate_stage(path)` |
 | `disconnect() -> None` | Use session.disconnect · session | `browser.disconnect()` |
 
 ## Scan

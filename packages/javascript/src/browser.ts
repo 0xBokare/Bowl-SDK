@@ -215,6 +215,25 @@ export class Browser {
       yield event;
     }
   }
+  /** Navigate once, then request fresh approval for the exact same-origin path. */
+  async navigateStage(
+    path: string,
+    capabilities: NonNullable<ConnectOptions["capabilities"]>,
+  ): Promise<Browser> {
+    if (
+      process.env.BOWL_STAGES !== "1" ||
+      !/^\/(?!\/)[A-Za-z0-9_./~-]{0,159}$/.test(path) ||
+      path.split("/").some((part) => part === "." || part === "..")
+    ) throw error("INVALID_REQUEST");
+    const page = this.authorizedTab();
+    const origin = await page.origin();
+    try {
+      await page.navigate(origin + path);
+    } finally {
+      await this.disconnect();
+    }
+    return Browser.nextStage(capabilities, path);
+  }
   disconnect() {
     return this.client.close();
   }

@@ -203,3 +203,7 @@ For a multi-page form, disconnect the previous client and request a fresh stage 
 ### Resume a reviewed batch
 
 Use the original saved workflow, record order and values. An edited pending record cannot be skipped as confirmed. The browser binds the pending values to a private digest and checks for overlapping IDs, including identical renamed plans on the same URL path. If a document was replaced, establish fresh authority and reconcile the previous receipt before retrying. A missing receipt does not prove that a write failed. Use the browser's Run history to export separate position reports. Use Data to mark explicit website rejections separately from unresolved records.
+
+### Reviewed page transitions
+
+From a project launched on the active tab, request metadata and navigation for the current page. Python can use `with browser.navigate_stage("/step-two", capabilities=["metadata"]) as second:` and read `second.authorized_tab().title()` inside the block. In Node use `const second = await browser.navigateStage("/step-two", ["metadata"])` and disconnect it in a finally block. This starts a single navigation, disconnects the first client and requests separate approval for the exact destination path. Use a simple same-origin absolute path without a query or fragment. If navigation or approval fails, inspect the tab. Never replay a previous submission based on an exception.

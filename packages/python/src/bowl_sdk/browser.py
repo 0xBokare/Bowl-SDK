@@ -186,6 +186,22 @@ class Browser:
         while (event := self.next_event(timeout)) is not None:
             yield event
 
+    def navigate_stage(self, path: str, *, capabilities: Sequence[Capability]) -> Browser:
+        """Navigate once and request separate authorization for a same-origin path."""
+        if (
+            os.environ.get("BOWL_STAGES") != "1"
+            or not re.fullmatch(r"/(?!/)[A-Za-z0-9_./~-]{0,159}", path)
+            or any(part in {".", ".."} for part in path.split("/"))
+        ):
+            raise error("INVALID_REQUEST")
+        page = self.authorized_tab()
+        origin = page.origin()
+        try:
+            page.navigate(origin + path)
+        finally:
+            self.disconnect()
+        return Browser.next_stage(capabilities=capabilities, expected_path=path)
+
     def disconnect(self) -> None:
         self._client.close()
 
