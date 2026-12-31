@@ -17,7 +17,7 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 | --- | --- | --- |
 | `class Browser()` | Handle or result provided by the SDK · local | `Browser` |
 | `current(*, capabilities: Sequence[Capability]=('metadata',)) -> Browser` | Read current · local | `browser.current()` |
-| `next_stage(*, capabilities: Sequence[Capability]=('metadata',)) -> Browser` | Read next_stage · local | `browser.next_stage()` |
+| `next_stage(*, capabilities: Sequence[Capability]=('metadata',), expected_path: str \| None=None) -> Browser` | Read next_stage · local | `browser.next_stage()` |
 | `connect(socket_path: str, instance: str, *, capabilities: Sequence[Capability]=('metadata',), label: str='Python SDK', credential_provider: Callable[[], str] \| None=None) -> Browser` | Pair through a copied local endpoint and one-time code · pairing | `Browser.connect(socket_path, instance)` |
 | `closed -> bool` | Inspect connection state · local | `browser.closed` |
 | `request(method: str, params: dict[str, Any] \| None=None) -> Any` | Send a schema-checked method and wait · per method | `browser.request(method, params)` |

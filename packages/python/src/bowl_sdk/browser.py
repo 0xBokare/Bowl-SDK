@@ -3,6 +3,7 @@
 from __future__ import annotations
 import json
 import os
+import re
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator, Literal, Sequence
 from .client import Client, Operation, hidden_pair
@@ -44,12 +45,19 @@ class Browser:
         return cls._launch(data, capabilities)
 
     @classmethod
-    def next_stage(cls, *, capabilities: Sequence[Capability] = ("metadata",)) -> Browser:
+    def next_stage(
+        cls, *, capabilities: Sequence[Capability] = ("metadata",), expected_path: str | None = None
+    ) -> Browser:
         """Request fresh pairing after approved navigation or a completed receipt batch."""
         if os.environ.get("BOWL_STAGES") != "1":
             raise error("INVALID_REQUEST")
         try:
-            os.write(4, b"next\n")
+            request = "next"
+            if expected_path is not None:
+                if not re.fullmatch(r"/(?!/)[A-Za-z0-9_./~-]{0,159}", expected_path):
+                    raise ValueError
+                request += " " + expected_path
+            os.write(4, (request + "\n").encode("ascii"))
             with os.fdopen(4, "rb", closefd=False) as pipe:
                 data = json.loads(pipe.readline(8193))
         except (ValueError, OSError):

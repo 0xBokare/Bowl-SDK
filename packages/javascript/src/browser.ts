@@ -37,7 +37,13 @@ export class Browser {
   private static stages?: Socket;
   static async nextStage(
     capabilities: ConnectOptions["capabilities"] = ["metadata"],
+    expectedPath?: string,
   ): Promise<Browser> {
+    if (
+      expectedPath !== undefined &&
+      !/^\/(?!\/)[A-Za-z0-9_./~-]{0,159}$/.test(expectedPath)
+    )
+      throw error("INVALID_REQUEST");
     if (process.env.BOWL_STAGES !== "1") throw error("INVALID_REQUEST");
     const pipe = (this.stages ??= new Socket({ fd: 4 }));
     if (pipe.destroyed || pipe.listenerCount("data"))
@@ -64,7 +70,7 @@ export class Browser {
         }
       };
       pipe.on("data", read).once("close", fail).once("error", fail);
-      pipe.write("next\n");
+      pipe.write(expectedPath ? "next " + expectedPath + "\n" : "next\n");
     });
     return this.launch(raw, capabilities);
   }

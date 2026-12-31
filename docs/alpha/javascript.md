@@ -42,7 +42,7 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 | --- | --- | --- |
 | `class` | Handle or result provided by the SDK · local | `Browser` |
 | `static current(capabilities?: ConnectOptions["capabilities"]): Promise<Browser>;` | Read current · local | `browser.current(capabilities)` |
-| `static nextStage(capabilities?: ConnectOptions["capabilities"]): Promise<Browser>;` | Read nextStage · local | `browser.nextStage(capabilities)` |
+| `static nextStage(capabilities?: ConnectOptions["capabilities"], expectedPath?: string): Promise<Browser>;` | Read nextStage · local | `browser.nextStage(capabilities, expectedPath)` |
 | `static connect(options: ConnectOptions): Promise<Browser>;` | Pair through a copied local endpoint and one-time code · pairing | `Browser.connect(options)` |
 | `get closed(): boolean;` | Inspect connection state · local | `browser.closed` |
 | `request<M extends Method>(method: M, params: Params<M>, options?: RequestOptions): Promise<Result<M>>;` | Send a schema-checked method and wait · per method | `browser.request(method, params, options)` |
