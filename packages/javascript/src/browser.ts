@@ -224,7 +224,8 @@ export class Browser {
       process.env.BOWL_STAGES !== "1" ||
       !/^\/(?!\/)[A-Za-z0-9_./~-]{0,159}$/.test(path) ||
       path.split("/").some((part) => part === "." || part === "..")
-    ) throw error("INVALID_REQUEST");
+    )
+      throw error("INVALID_REQUEST");
     const page = this.authorizedTab();
     const origin = await page.origin();
     try {
