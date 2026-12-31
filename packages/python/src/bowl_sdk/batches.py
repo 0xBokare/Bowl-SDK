@@ -17,7 +17,9 @@ class BatchPlan(TypedDict):
     rejected: list[int]
 
 
-def plan_batches(rows: Sequence[dict[str, str]], key: str, size: int = 100) -> BatchPlan:
+def plan_batches(
+    rows: Sequence[dict[str, str]], key: str, size: int = 100, *, writes_per_row: int | None = None
+) -> BatchPlan:
     """Return independent groups and one-based rejected positions, including all duplicate IDs."""
     if type(size) is not int or not 1 <= size <= 100 or not 1 <= len(rows) <= 1000:
         raise ValueError("Choose 1–1000 rows and a group size of 1–100")
@@ -27,7 +29,10 @@ def plan_batches(rows: Sequence[dict[str, str]], key: str, size: int = 100) -> B
     for name in fields:
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,39}", name) or name in {"constructor", "prototype"}:
             raise ValueError("Invalid field name")
-    size = min(size, 600 // (len(fields) + 1))
+    writes = len(fields) + 1 if writes_per_row is None else writes_per_row
+    if type(writes) is not int or not 2 <= writes <= 22:
+        raise ValueError("Choose 2–22 writes per row including submit and optional upload")
+    size = min(size, 600 // max(writes, len(fields) + 1))
     counts = Counter(r.get(key) for r in rows if isinstance(r.get(key), str))
     groups: list[Group] = []
     rejected: list[int] = []
@@ -61,7 +66,9 @@ def _valid(value: str) -> bool:
     )
 
 
-def stream_batches(rows: Iterable[dict[str, str]], key: str, size: int = 100) -> Iterator[Group]:
+def stream_batches(
+    rows: Iterable[dict[str, str]], key: str, size: int = 100, *, writes_per_row: int | None = None
+) -> Iterator[Group]:
     """Yield bounded groups with absolute positions. Require strictly increasing ASCII IDs."""
     if type(size) is not int or not 1 <= size <= 100:
         raise ValueError("Choose 1–100 records")
@@ -77,15 +84,17 @@ def stream_batches(rows: Iterable[dict[str, str]], key: str, size: int = 100) ->
         previous = row[key]
         chunk.append(dict(row))
         if len(chunk) == size:
-            yield from _groups(chunk, key, offset)
+            yield from _groups(chunk, key, offset, writes_per_row)
             offset = index
             chunk.clear()
     if chunk:
-        yield from _groups(chunk, key, offset)
+        yield from _groups(chunk, key, offset, writes_per_row)
 
 
-def _groups(chunk: list[dict[str, str]], key: str, offset: int) -> Iterator[Group]:
-    plan = plan_batches(chunk, key)
+def _groups(
+    chunk: list[dict[str, str]], key: str, offset: int, writes_per_row: int | None
+) -> Iterator[Group]:
+    plan = plan_batches(chunk, key, writes_per_row=writes_per_row)
     if plan["rejected"]:
         raise ValueError(f"Invalid record at row {offset + plan['rejected'][0]}")
     for group in plan["groups"]:

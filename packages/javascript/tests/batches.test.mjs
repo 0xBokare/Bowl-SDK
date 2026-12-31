@@ -45,3 +45,20 @@ test("stream across windows and stop on duplicate IDs", async () => {
     }
   });
 });
+
+test("allow for extra writes and uploads in streamed and planned groups", async () => {
+  const rows = Array.from({ length: 100 }, (_, i) => ({
+    id: String(i).padStart(3, "0"),
+  }));
+  const { groups } = planBatches(rows, "id", 100, 7);
+  assert.deepEqual(
+    groups.map((g) => g.records.length),
+    [85, 15],
+  );
+  const streamed = [];
+  for await (const g of streamBatches(rows, "id", 100, 7)) streamed.push(g);
+  assert.deepEqual(streamed, groups);
+  for (const n of [0, 1, 23, 2.5]) {
+    assert.throws(() => planBatches(rows, "id", 100, n));
+  }
+});

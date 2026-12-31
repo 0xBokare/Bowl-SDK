@@ -26,3 +26,12 @@ class BatchTest(TestCase):
         self.assertEqual(max(len(g["records"]) for g in groups), 28)
         with self.assertRaises(ValueError):
             list(stream_batches([{"id": "X"}, {"id": "X"}], "id", 1))
+
+    def test_upload_budget(self):
+        rows = [{"id": f"A{i:03}"} for i in range(100)]
+        plan = plan_batches(rows, "id", writes_per_row=7)
+        self.assertEqual([len(g["records"]) for g in plan["groups"]], [85, 15])
+        self.assertEqual(list(stream_batches(rows, "id", writes_per_row=7)), plan["groups"])
+        for invalid in (0, 1, 23, True):
+            with self.assertRaises(ValueError):
+                plan_batches(rows, "id", writes_per_row=invalid)

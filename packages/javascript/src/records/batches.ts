@@ -6,6 +6,7 @@ export function planBatches(
   rows: readonly Record<string, string>[],
   key: string,
   size = 100,
+  writesPerRow?: number,
 ): BatchPlan {
   if (!Number.isInteger(size) || size < 1 || size > 100 || !rows.length || rows.length > 1000)
     throw Error("Choose 1–1000 rows and a group size of 1–100");
@@ -15,7 +16,10 @@ export function planBatches(
   for (const name of fields)
     if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(name) || ["constructor", "prototype"].includes(name))
       throw Error("Invalid field name");
-  size = Math.min(size, Math.floor(600 / (fields.length + 1)));
+  const writes = writesPerRow ?? fields.length + 1;
+  if (!Number.isInteger(writes) || writes < 2 || writes > 22)
+    throw Error("Choose 2–22 writes per row including submit and optional upload");
+  size = Math.min(size, Math.floor(600 / Math.max(writes, fields.length + 1)));
   const counts = new Map<string, number>();
   for (const row of rows) counts.set(row[key], (counts.get(row[key]) ?? 0) + 1);
   const groups: Group[] = [], rejected: number[] = [];
@@ -44,13 +48,13 @@ export function planBatches(
 /** Read a bounded chunk at a time. Require strictly increasing ASCII IDs. */
 export async function* streamBatches(
   rows: AsyncIterable<Record<string,string>> | Iterable<Record<string,string>>,
-  key: string, size = 100,
+  key: string, size = 100, writesPerRow?: number,
 ): AsyncGenerator<Group> {
   if (!Number.isInteger(size) || size < 1 || size > 100) throw Error("Choose 1–100 records");
   let previous = "", offset = 0, fields: string | undefined;
   const chunk: Record<string,string>[] = [];
   function* flush() {
-    const plan = planBatches(chunk,key);
+    const plan = planBatches(chunk,key,size,writesPerRow);
     if (plan.rejected.length) throw Error("Invalid record at row "+(offset+plan.rejected[0]));
     for (const group of plan.groups)
       yield {records: group.records, positions: group.positions.map(n=>n+offset)};

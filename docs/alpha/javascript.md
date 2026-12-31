@@ -159,8 +159,8 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 
 | Signature | Purpose and scope | Call shape |
 | --- | --- | --- |
-| `export declare function planBatches(rows: readonly Record<string, string>[], key: string, size?: number): BatchPlan;` | Read planBatches · offline | `planBatches(rows, key, size)` |
-| `export declare function streamBatches(rows: AsyncIterable<Record<string, string>> \| Iterable<Record<string, string>>, key: string, size?: number): AsyncGenerator<Group>;` | Read streamBatches · offline | `streamBatches(rows, key, size)` |
+| `export declare function planBatches(rows: readonly Record<string, string>[], key: string, size?: number, writesPerRow?: number): BatchPlan;` | Read planBatches · offline | `planBatches(rows, key, size, writesPerRow)` |
+| `export declare function streamBatches(rows: AsyncIterable<Record<string, string>> \| Iterable<Record<string, string>>, key: string, size?: number, writesPerRow?: number): AsyncGenerator<Group>;` | Read streamBatches · offline | `streamBatches(rows, key, size, writesPerRow)` |
 | `export declare function createExtension(id: string, steps: ExtensionStep[]): ExtensionDefinition;` | Build a local manifest from ordered operations · offline | `createExtension(id, steps)` |
 | `export declare function validateExtension(input: unknown): ExtensionDefinition;` | Reject invalid permissions, targets or order · offline | `validateExtension(input)` |
 | `export declare function buildExtension(input: unknown): { json: string; sha256: string; };` | Produce portable JSON and digest · offline | `buildExtension(input)` |
