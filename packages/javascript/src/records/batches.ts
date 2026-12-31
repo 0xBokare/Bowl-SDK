@@ -10,11 +10,12 @@ export function planBatches(
   if (!Number.isInteger(size) || size < 1 || size > 100 || !rows.length || rows.length > 1000)
     throw Error("Choose 1–1000 rows and a group size of 1–100");
   const fields = Object.keys(rows[0]);
-  if (!fields.includes(key) || fields.length > 5)
-    throw Error("Map 1–5 fields including the ID");
+  if (!fields.includes(key) || fields.length > 20)
+    throw Error("Map 1–20 fields including the ID");
   for (const name of fields)
     if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(name) || ["constructor", "prototype"].includes(name))
       throw Error("Invalid field name");
+  size = Math.min(size, Math.floor(600 / (fields.length + 1)));
   const counts = new Map<string, number>();
   for (const row of rows) counts.set(row[key], (counts.get(row[key]) ?? 0) + 1);
   const groups: Group[] = [], rejected: number[] = [];
@@ -38,4 +39,32 @@ export function planBatches(
     budget += cost;
   }
   return { groups, rejected };
+}
+
+/** Read a bounded chunk at a time. Require strictly increasing ASCII IDs. */
+export async function* streamBatches(
+  rows: AsyncIterable<Record<string,string>> | Iterable<Record<string,string>>,
+  key: string, size = 100,
+): AsyncGenerator<Group> {
+  if (!Number.isInteger(size) || size < 1 || size > 100) throw Error("Choose 1–100 records");
+  let previous = "", offset = 0, fields: string | undefined;
+  const chunk: Record<string,string>[] = [];
+  function* flush() {
+    const plan = planBatches(chunk,key);
+    if (plan.rejected.length) throw Error("Invalid record at row "+(offset+plan.rejected[0]));
+    for (const group of plan.groups)
+      yield {records: group.records, positions: group.positions.map(n=>n+offset)};
+    offset += chunk.length;
+    chunk.length = 0;
+  }
+  for await (const row of rows) {
+    const names = JSON.stringify(Object.keys(row).sort());
+    fields ??= names;
+    if (fields !== names || typeof row[key] !== "string" || row[key] <= previous)
+      throw Error("Changed fields or unordered ID at row "+(offset+chunk.length+1));
+    previous = row[key];
+    chunk.push({...row});
+    if (chunk.length === size) yield* flush();
+  }
+  if (chunk.length) yield* flush();
 }
