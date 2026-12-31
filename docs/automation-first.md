@@ -207,3 +207,5 @@ Use the original saved workflow, record order and values. An edited pending reco
 ### Reviewed page transitions
 
 From a project launched on the active tab, request metadata and navigation for the current page. Python can use `with browser.navigate_stage("/step-two", capabilities=["metadata"]) as second:` and read `second.authorized_tab().title()` inside the block. In Node use `const second = await browser.navigateStage("/step-two", ["metadata"])` and disconnect it in a finally block. This starts a single navigation, disconnects the first client and requests separate approval for the exact destination path. Use a simple same-origin absolute path without a query or fragment. If navigation or approval fails, inspect the tab. Never replay a previous submission based on an exception.
+
+For an exact path transition, the browser offers **Allow and request pairing**. This combines the navigation and pairing request on the reviewed URL. The new client still needs a fresh capability decision. Unexpected redirects, query parameters or fragments cannot inherit that request. Use **Allow once** for the separate pairing prompt.

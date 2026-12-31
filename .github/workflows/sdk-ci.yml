@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: fd3eb347a0b5d042f0dd5bb384ef199c23178546
+          ref: fc26590fa5fae656400b589943de1775ed0ad632
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: fd3eb347a0b5d042f0dd5bb384ef199c23178546
+          ref: fc26590fa5fae656400b589943de1775ed0ad632
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -145,7 +145,7 @@ jobs:
       - name: Pinned browser source build
         working-directory: .browser
         run: |
-          test "$(git rev-parse HEAD)" = fd3eb347a0b5d042f0dd5bb384ef199c23178546
+          test "$(git rev-parse HEAD)" = fc26590fa5fae656400b589943de1775ed0ad632
           node scripts/verify-lock.cjs
           npm ci
           node node_modules/electron/install.js
@@ -193,6 +193,7 @@ jobs:
           cp retrieved/python/*.whl retrieved/python/*.tar.gz retrieved/javascript/*.tgz retrieved/pin.json "$kit/sdk/"
           cp .browser/dist/*.AppImage "$kit/Bowl.AppImage"
           cp -r .browser/bin "$kit/"
+          cp .browser/src/main/local/large_records.py .browser/scripts/kali-check.py "$kit/bin/"
           cp -r .browser/examples/{registration,college,file-reports,data-automation,project} "$kit/examples/"
           cp .browser/docs/{data-automation,data-transformation,script-runner,core-product-requirements,toolbox,settings,physical-core,file-input-output,batch-processing,data-calculations,field-mapping,submission-recovery}.md "$kit/docs/"
           cp .browser/LICENSE "$kit/"
@@ -257,6 +258,7 @@ jobs:
           test "$(awk '/^SDK /{print $2}' REVISIONS)" = "$(git rev-parse --verify HEAD 2>/dev/null || echo "$GITHUB_SHA")"
           test -x bin/bowl
           test -x Bowl.AppImage
+          python3 -I bin/kali-check.py --check-only
           root=$PWD
           cd examples/data-automation
           python3 -m venv .venv
