@@ -1,0 +1,60 @@
+"""Plan reviewed groups locally. No browser connection or writes."""
+
+import json
+import re
+import unicodedata
+from collections import Counter
+from typing import Sequence, TypedDict
+
+
+class Group(TypedDict):
+    positions: list[int]
+    records: list[dict[str, str]]
+
+
+class BatchPlan(TypedDict):
+    groups: list[Group]
+    rejected: list[int]
+
+
+def plan_batches(rows: Sequence[dict[str, str]], key: str, size: int = 100) -> BatchPlan:
+    """Return independent groups and one-based rejected positions, including all duplicate IDs."""
+    if type(size) is not int or not 1 <= size <= 100 or not 1 <= len(rows) <= 1000:
+        raise ValueError("Choose 1–1000 rows and a group size of 1–100")
+    fields = set(rows[0])
+    if key not in fields or not 1 <= len(fields) <= 5:
+        raise ValueError("Map 1–5 fields including the ID")
+    for name in fields:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,39}", name) or name in {"constructor", "prototype"}:
+            raise ValueError("Invalid field name")
+    counts = Counter(r.get(key) for r in rows if isinstance(r.get(key), str))
+    groups: list[Group] = []
+    rejected: list[int] = []
+    budget = 2
+    for pos, row in enumerate(rows, 1):
+        if (
+            set(row) != fields
+            or not all(_valid(v) for v in row.values())
+            or not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", row[key])
+            or counts[row[key]] != 1
+        ):
+            rejected.append(pos)
+            continue
+        raw = json.dumps(row, ensure_ascii=False, separators=(",", ":"))
+        cost = len(json.dumps(raw, ensure_ascii=False).encode()) + 1
+        if not groups or len(groups[-1]["records"]) >= size or budget + cost > 27000:
+            groups.append({"positions": [], "records": []})
+            budget = 2
+        groups[-1]["positions"].append(pos)
+        groups[-1]["records"].append(dict(row))
+        budget += cost
+    return {"groups": groups, "rejected": rejected}
+
+
+def _valid(value: str) -> bool:
+    return (
+        isinstance(value, str)
+        and bool(value.strip())
+        and all(not unicodedata.category(c).startswith("C") for c in value)
+        and len(value.encode("utf-16-le")) <= 240
+    )

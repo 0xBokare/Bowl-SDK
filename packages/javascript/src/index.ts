@@ -45,3 +45,4 @@ export type {
 export const version = "0.1.0-alpha.2";
 export * from "./extensions.js";
 export * from "./diagnostics.js";
+export { planBatches, type BatchPlan, type Group } from "./records/batches.js";

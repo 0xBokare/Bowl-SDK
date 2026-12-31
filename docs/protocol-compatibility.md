@@ -2,7 +2,7 @@
 
 ## Post-alpha development
 
-Bowl and JavaScript 0.1.0-alpha.2, Python 0.1.0a2. Browser test pin `80b0c28d916340ceb68d0fb9e6d0fcd66c0991b6`. Experimental v1 adds an optional inputsVersion probe and typed saved-program arguments. Clients with no inputs retain their prior request shape. Extension manifests must target Alpha 2 exactly.
+Bowl and JavaScript 0.1.0-alpha.2, Python 0.1.0a2. Browser test pin `bb14acae0f5151d21f71a25f2ab43b679de3f38e`. Experimental v1 adds an optional inputsVersion probe and typed saved-program arguments. Clients with no inputs retain their prior request shape. Extension manifests must target Alpha 2 exactly.
 
 ## Alpha 1 compatibility
 
@@ -12,7 +12,7 @@ Bowl and JavaScript 0.1.0-alpha.2, Python 0.1.0a2. Browser test pin `80b0c28d916
 | Python | `bowl-sdk` 0.1.0a1, Python 3.10+ |
 | JavaScript and TypeScript | `@bowl/sdk` 0.1.0-alpha.1, Node.js 22+ ESM |
 | Protocol | 1 experimental |
-| Protocol schema SHA-256 | `0165f17e62c2664a4cfb3a137fc6447f3cbdabbbb65ed9047a9094732de71f18` |
+| Protocol schema SHA-256 | `39d4f85cf84c336e324211a5ee6b4d8383b4d8fdafa7324921b9626cb664b38b` |
 | Browser pinned for repository tests | [da63ec64b465134184e0893930bbad0f13801894](https://github.com/0xBokare/Bowl/commit/da63ec64b465134184e0893930bbad0f13801894) |
 
 For the published packages, see [installation and pairing](alpha/connect.md). The published SDK embeds the local browser build ID `8a501fc791c02692ea83c34ff595caf083bd47b6`. Its [matching source tree](https://github.com/0xBokare/Bowl/tree/d0d9c3400708a10d7777e04d8eed2de428cff143) is available on GitHub. For development and CI, use [pin.json](../protocol/pin.json). The application code and protocol schema are identical across those two browser revisions. The public tag points to earlier source. Do not use its automatic source archive to reproduce Alpha 1.

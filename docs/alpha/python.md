@@ -66,6 +66,7 @@ Browser calls can raise BowlError subclasses for transport, denial, invalid inpu
 | `origin() -> str` | Read the authorized origin only · metadata | `page.origin()` |
 | `attach(field_id: str) -> dict[str, int]` | Use page.attach · interact | `page.attach(field_id)` |
 | `download(url: str) -> dict[str, bool]` | Use page.download · interact | `page.download(url)` |
+| `download_verified(url: str) -> dict[str, str \| int \| bool]` | Use page.downloadVerified · interact | `page.download_verified(url)` |
 | `save_evidence(format: Literal['pdf', 'element', 'full'], *, ref: str \| None=None) -> dict[str, bool]` | Read save_evidence · local | `page.save_evidence(format)` |
 | `evidence(format: Literal['html', 'png', 'responses']='html') -> dict[str, Any]` | Use page.evidence · extract | `page.evidence(format)` |
 | `info() -> PageInfo` | Use page.info · metadata | `page.info()` |

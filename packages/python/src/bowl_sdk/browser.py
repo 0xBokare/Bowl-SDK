@@ -45,7 +45,7 @@ class Browser:
 
     @classmethod
     def next_stage(cls, *, capabilities: Sequence[Capability] = ("metadata",)) -> Browser:
-        """Request fresh pairing after an approved same-origin navigation."""
+        """Request fresh pairing after approved navigation or a completed receipt batch."""
         if os.environ.get("BOWL_STAGES") != "1":
             raise error("INVALID_REQUEST")
         try:
@@ -252,6 +252,11 @@ class Page:
 
     def download(self, url: str) -> dict[str, bool]:
         return self._req("page.download", {"url": url})
+
+    def download_verified(self, url: str) -> dict[str, str | int | bool]:
+        """Return the suggested filename and published byte count after native review."""
+        self._req("page.downloadSupport")
+        return self._req("page.downloadVerified", {"url": url})
 
     def save_evidence(
         self, format: Literal["pdf", "element", "full"], *, ref: str | None = None

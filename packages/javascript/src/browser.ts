@@ -282,6 +282,10 @@ export class Page {
   download(url: string, options?: RequestOptions) {
     return this.request("page.download", { url }, options);
   }
+  async downloadVerified(url: string, options?: RequestOptions) {
+    await this.request("page.downloadSupport", {}, options);
+    return this.request("page.downloadVerified", { url }, options);
+  }
   saveEvidence(
     format: "pdf" | "full" | "element",
     ref?: string,

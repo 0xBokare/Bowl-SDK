@@ -21,9 +21,12 @@ from .errors import (
     UnsupportedMethodError,
 )
 
+from .batches import plan_batches
+
 __version__ = "0.1.0a2"
 __all__ = [
     "Browser",
+    "plan_batches",
     "Page",
     "Locator",
     "Element",
