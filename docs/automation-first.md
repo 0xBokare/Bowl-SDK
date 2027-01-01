@@ -211,3 +211,13 @@ Use the original saved workflow, record order and values. An edited pending reco
 From a project launched on the active tab, request metadata and navigation for the current page. Python can use `with browser.navigate_stage("/step-two", capabilities=["metadata"]) as second:` and read `second.authorized_tab().title()` inside the block. In Node use `const second = await browser.navigateStage("/step-two", ["metadata"])` and disconnect it in a finally block. This starts a single navigation, disconnects the first client and requests separate approval for the exact destination path. Use a simple same-origin absolute path without a query or fragment. If navigation or approval fails, inspect the tab. Never replay a previous submission based on an exception.
 
 For an exact path transition, the browser offers **Allow and request pairing**. This combines the navigation and pairing request on the reviewed URL. The new client still needs a fresh capability decision. Unexpected redirects, query parameters or fragments cannot inherit that request. Use **Allow once** for the separate pairing prompt.
+
+### Validate short submission batches
+
+Python scripts can import read_submission_csv, has_receipt and confirmed_prefix from bowl_sdk.submissions. Node scripts can import readSubmissionCsv, hasReceipt and confirmedPrefix from @bowl/sdk/submissions. Use the matching SDK packages included with the current browser build.
+
+- Pass the CSV bytes and the ordered field names. The reader accepts up to 16 KiB, 20 data rows and 10 columns. Use simple public headers and single-line printable values of up to 200 UTF-16 units.
+- Query an authorized receipt list by the validated record ID. Pass the DOM result page and the exact expected message to the receipt check. Only an empty, complete page means absent. An ambiguous, hidden, incomplete or conflicting result raises an error. A text wait alone cannot establish success.
+- Pass the original JSONL report, SHA-256 batch digest and ordered row classifications to the history check. It returns the number of resolved rows including skips. Empty, partial, conflicting and out-of-order reports stop recovery. Compare independent attempt markers and check the destination before continuing. Treat lost local state as an unknown outcome.
+
+The helpers have no browser or filesystem access. The registration examples handle pairing, private journal storage and the final destination check.

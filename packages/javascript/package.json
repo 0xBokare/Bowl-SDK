@@ -20,6 +20,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./submissions": {
+      "types": "./dist/submissions.d.ts",
+      "import": "./dist/submissions.js"
+    },
     "./records": {
       "types": "./dist/records/dataset.d.ts",
       "import": "./dist/records/dataset.js"
