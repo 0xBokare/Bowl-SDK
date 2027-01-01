@@ -28,3 +28,17 @@ class InputTest(TestCase):
         Browser(client).validate_workflow("id")
         client.request.assert_any_call("workflow.support", None)
         client.request.assert_called_with("workflow.validate", {"workflowId": "id"})
+
+
+class NamedInputTest(TestCase):
+    def test_last_alias_and_limits(self):
+        from pathlib import Path
+
+        from bowl_sdk.records import named_inputs
+
+        files = [str(i) for i in range(100)]
+        self.assertEqual(named_inputs(files, ["last=100"])["last"], Path("99"))
+        with self.assertRaises(ValueError):
+            named_inputs(files, ["last=101"])
+        with self.assertRaises(ValueError):
+            named_inputs(files + ["extra"], [])

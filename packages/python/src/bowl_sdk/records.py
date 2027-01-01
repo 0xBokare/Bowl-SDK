@@ -29,10 +29,10 @@ def named_inputs(paths: list[str], aliases: list[str]) -> dict[str, Path]:
     import re
 
     result: dict[str, Path] = {}
-    if len(paths) > 16:
-        raise ValueError("Choose up to 16 files")
+    if len(paths) > 100:
+        raise ValueError("Choose up to 100 files")
     for pair in aliases:
-        match = re.fullmatch(r"([A-Za-z][A-Za-z0-9_]{0,31})=([1-9][0-9]?)", pair)
+        match = re.fullmatch(r"([A-Za-z][A-Za-z0-9_]{0,31})=([1-9][0-9]?|100)", pair)
         if not match or match[1] in result or int(match[2]) > len(paths):
             raise ValueError("Use distinct aliases with valid one-based positions")
         result[match[1]] = Path(paths[int(match[2]) - 1])

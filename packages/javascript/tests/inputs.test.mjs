@@ -46,3 +46,11 @@ test("legacy validation retains the original payload", async () => {
     ["workflow.validate", { workflowId: "id" }],
   ]);
 });
+
+test("ordered inputs include position 100 and reject overflow", async () => {
+  const { namedInputs } = await import("../dist/records/dataset.js");
+  const files = Array.from({ length: 100 }, (_, i) => String(i));
+  assert.equal(namedInputs(files, ["last=100"]).last, "99");
+  assert.throws(() => namedInputs(files, ["bad=101"]));
+  assert.throws(() => namedInputs([...files, "extra"], []));
+});
