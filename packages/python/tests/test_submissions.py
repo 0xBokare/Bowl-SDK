@@ -6,6 +6,8 @@ from bowl_sdk.submissions import confirmed_prefix, has_receipt, read_submission_
 
 class SubmissionTests(TestCase):
     def test_csv(self):
+        with self.assertRaises(ValueError):
+            read_submission_csv(b"id\r\n\r\n", ["id"])
         header = ["id", "name"]
         raw = 'id,name\r\n1,"आरव, K"\r\n'.encode()
         self.assertEqual(read_submission_csv(raw, header)[0]["name"], "आरव, K")
@@ -31,6 +33,8 @@ class SubmissionTests(TestCase):
             return json.dumps(dict(row=row, status=status, batch=batch)) + "\n"
 
         valid = line("started") + line("confirmed")
+        with self.assertRaises(ValueError):
+            confirmed_prefix(valid.replace("{", '{"status":"review",', 1), batch, states)
         self.assertEqual(confirmed_prefix(valid + line("duplicate", 2), batch, states), 2)
         for text in ["", "\n", valid[:-1], line("started"), line("confirmed"), valid + valid, line("review")]:
             with self.assertRaises(ValueError):

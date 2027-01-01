@@ -61,6 +61,13 @@ def has_receipt(result: Mapping[str, object], expected: str) -> bool:
     return True
 
 
+def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Repeated field in report")
+    return result
+
+
 def confirmed_prefix(text: str, batch: str, states: Sequence[str]) -> int:
     """Count consecutive resolved rows. A partial attempt requires manual review."""
     if not text.endswith("\n") or len(text) > 65536 or not re.fullmatch("[0-9a-f]{64}", batch):
@@ -68,7 +75,7 @@ def confirmed_prefix(text: str, batch: str, states: Sequence[str]) -> int:
     count = 0
     started = False
     for line in text[:-1].split("\n"):
-        event = json.loads(line)
+        event = json.loads(line, object_pairs_hook=_unique_fields)
         if (
             count >= len(states)
             or not isinstance(event, dict)

@@ -7,6 +7,7 @@ import {
 } from "@bowl/sdk/submissions";
 
 test("strict CSV columns, quoting and record boundaries", () => {
+  assert.throws(() => readSubmissionCsv(Buffer.from("id\r\n\r\n"), ["id"]));
   const read = (text) => readSubmissionCsv(Buffer.from(text), ["id", "name"]);
   assert.equal(read('id,name\r\n1,"आरव, K"\r\n')[0].name, "आरव, K");
   for (const text of [
@@ -41,6 +42,7 @@ test("recovery rejects empty, incomplete and out-of-order histories", () => {
   for (const text of [
     "",
     "\n",
+    valid.replace("{", '{"status":"review",'),
     valid.slice(0, -1),
     line("started"),
     line("confirmed"),

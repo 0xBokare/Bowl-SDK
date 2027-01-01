@@ -1,4 +1,4 @@
-import { records } from "./records/dataset.js";
+import { parseDataJSON, records } from "./records/dataset.js";
 
 /** Read a bounded, single-line submission table in the expected column order. */
 export function readSubmissionCsv(raw: Uint8Array, columns: readonly string[]) {
@@ -8,6 +8,13 @@ export function readSubmissionCsv(raw: Uint8Array, columns: readonly string[]) {
     fatal: true,
     ignoreBOM: true,
   }).decode(raw);
+  if (
+    text
+      .split(/\r\n|\r|\n/)
+      .slice(0, -1)
+      .some((line) => !line.length)
+  )
+    throw Error("Unexpected blank record");
   const rows = records(text, false);
   const keys = Object.keys(rows[0]);
   if (
@@ -58,11 +65,12 @@ export function confirmedPrefix(
   let count = 0,
     started = false;
   for (const line of text.slice(0, -1).split("\n")) {
-    const event = JSON.parse(line);
+    const event = parseDataJSON(line);
     if (
       count >= states.length ||
       !event ||
-      Object.keys(event).sort().join() !== "batch,row,status" ||
+      Object.keys(event).length !== 3 ||
+      typeof event.status !== "string" ||
       event.batch !== batch ||
       event.row !== count + 1
     )
