@@ -16,7 +16,7 @@ def require(ok):
         raise ValueError("Invalid or unsupported workbook")
 
 
-def parse(data):
+def parse(data, *, expected_headers=None):
     require(0 < len(data) <= 2 << 20)
     with zipfile.ZipFile(io.BytesIO(data)) as book:
         files = book.infolist()
@@ -71,7 +71,11 @@ def parse(data):
                 require(sorted(values) == list(columns))
             require(all(k in columns for k in values))
             rows.append([values.get(k, "") for k in columns])
-        require(len(rows) > 1 and len(set(rows[0])) == len(rows[0]))
+        require(len(rows) >= 1 and len(set(rows[0])) == len(rows[0]))
+        if expected_headers is None:
+            require(len(rows) > 1)
+        else:
+            require(rows[0] == expected_headers)
         require(all(re.fullmatch("[A-Za-z][A-Za-z0-9_]{0,39}", k) and not re.search(
             "password|token|secret|cookie|credential|constructor|prototype|authorization", k, re.I) for k in rows[0]))
         result = json.dumps([dict(zip(rows[0], r)) for r in rows[1:]], ensure_ascii=False).encode()
@@ -82,10 +86,17 @@ def parse(data):
 def write_book(raw):
     from xml.sax.saxutils import escape
     require(len(raw) <= 4194304)
-    rows = json.loads(raw)
-    require(isinstance(rows, list) and 1 <= len(rows) <= 10000)
-    keys = list(rows[0])
-    require(1 <= len(keys) <= 20)
+    payload = json.loads(raw)
+    if isinstance(payload, dict):
+        require(set(payload) == {"columns"})
+        keys, rows = payload["columns"], []
+    else:
+        rows = payload
+        require(isinstance(rows, list) and 1 <= len(rows) <= 10000 and isinstance(rows[0], dict))
+        keys = list(rows[0])
+    require(isinstance(keys, list) and 1 <= len(keys) <= 20)
+    require(all(isinstance(k, str) for k in keys) and len(set(keys)) == len(keys))
+    key_set = set(keys)
     ns = "http://schemas.openxmlformats.org/"
     doc = ns + "officeDocument/2006/relationships"
     main = ns + "spreadsheetml/2006/main"
@@ -103,7 +114,7 @@ def write_book(raw):
         with z.open("xl/worksheets/sheet1.xml", "w") as sheet:
             sheet.write(f'<worksheet xmlns="{main}"><sheetData>'.encode())
             for n, row in enumerate([dict(zip(keys, keys)), *rows], 1):
-                require(isinstance(row, dict) and row.keys() == rows[0].keys())
+                require(isinstance(row, dict) and row.keys() == key_set)
                 cells = []
                 for j, key in enumerate(keys):
                     v = row[key]
@@ -112,7 +123,7 @@ def write_book(raw):
                 sheet.write((f'<row r="{n}">' + ''.join(cells) + '</row>').encode())
             sheet.write(b'</sheetData></worksheet>')
     result = buf.getvalue()
-    require(json.loads(parse(result)) == rows)
+    require(json.loads(parse(result, expected_headers=keys)) == rows)
     return result
 
 
