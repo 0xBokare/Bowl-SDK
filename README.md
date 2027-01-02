@@ -4,6 +4,8 @@
 
 # Bowl SDK
 
+**Alpha 2 feature freeze is in effect.** Limit changes to bug fixes, targeted improvements to existing behavior, tests and documentation. Defer new features until the maintainer lifts the freeze.
+
 See the [development guide](docs/automation-first.md) for [live Python and Node checks](docs/automation-first.md#test-the-active-tab-on-a-public-page), offline Excel readers, explicit batch selection and validation before a run.
 
 [Run reviewed batches and save evidence](docs/automation-first.md#reviewed-project-api) with a matching development build.
