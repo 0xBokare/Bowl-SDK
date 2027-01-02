@@ -164,6 +164,8 @@ const files = namedInputs(values.data ?? [], values.alias ?? []);
 
 ### Offline and live commands
 
+When no records match, CSV, TSV and XLSX exports still contain the selected column headers in order. Empty `--rejected` reports contain source, row and reason. No placeholder record is added. JSON stays an empty array. Use a nonempty workbook for data import.
+
 Use bowl-session data inspect, validate, preview, transform, filter or export before pairing. Supply 1–4 source paths, --plan rules.json, --format json, --limit 10 or --output NEW_FILE. CSV stdin uses -. A validated plan can join sources, calculate fields and export separate rejections. The Python tutorial invokes the installed CLI to share the exact TypeScript algorithm. Plain Python scripts can instead use their preferred libraries. Use bowl-session workflow run with the saved workflow ID and a small prepared data file for explicit reviewed execution. Validate inputs and inspect receipts before attempting any continuation.
 
 ### Multiple project files

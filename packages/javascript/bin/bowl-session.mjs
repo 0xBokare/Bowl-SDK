@@ -75,13 +75,19 @@ async function offline(){
   const limit=Number(v.limit??(action==="preview"?10:40000));
   if(!Number.isInteger(limit)||limit<1||limit>40000)throw Error("Use --limit 1 to 40000");
   const selected=v.rejected?rejected.map(r=>({source:String(r.source),row:String(r.row),reason:r.reason})):rows;
+  const headers=v.rejected?["source","row","reason"]:columns;
+  const output=selected.slice(0,limit);
   const format=v.format??"json";
   if(info&&(v.rejected||v.limit||format!=="json"))throw Error("Metadata only. Use preview or export for rows.");
   if(v.json&&format!=="json")throw Error("Choose one output format");
   if(format==="xlsx"&&(!v.output||!v.output.endsWith(".xlsx")))throw Error("Use --output with a new .xlsx file");
   const result=format==="xlsx"?execFileSync("/usr/bin/python3",["-I","-S",fileURLToPath(new URL("./workbook.py",import.meta.url)),"write"],{
-    input:JSON.stringify(selected.slice(0,limit)),timeout:6000,maxBuffer:4194304,env:{LANG:"C.UTF-8"}
-  }):info?JSON.stringify(summary)+"\n":encodeRows(selected.slice(0,limit),format);
+    input:JSON.stringify(output.length?output:{columns:headers}),timeout:6000,maxBuffer:4194304,env:{LANG:"C.UTF-8"}
+  }):info?JSON.stringify(summary)+"\n":
+    !output.length&&(format==="csv"||format==="tsv")?
+      // Headers are validated public identifiers from transform(), never source values.
+      headers.map(key=>JSON.stringify(key)).join(format==="csv"?",":"\t")+"\r\n":
+      encodeRows(output,format);
   if(!info)console.error(JSON.stringify({...summary,truncated:selected.length>limit}));
   if(v.output&&v["dry-run"])throw Error("Dry run cannot write output");
   if(v.output){
