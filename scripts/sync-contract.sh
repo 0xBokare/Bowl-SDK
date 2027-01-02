@@ -17,3 +17,6 @@ cp "$tmp/manifest.json" "$root/protocol/generated/protocol-v1-manifest.json"
 cp "$browser/protocol/conformance-examples.json" "$root/protocol/generated/conformance-examples.json"
 (cd "$browser"; node scripts/extension-schema.cjs > "$tmp/extensions.json"; cmp "$tmp/extensions.json" protocol/extension-schema.json)
 cp "$tmp/extensions.json" "$root/protocol/generated/extension-schema.json"
+cmp "$browser/src/renderer/workflows/dataset.ts" "$root/packages/javascript/src/records/dataset.ts"
+cmp "$browser/src/main/local/workbook.py" "$root/packages/javascript/bin/workbook.py"
+cmp "$browser/src/main/local/workbook.py" "$root/packages/python/src/bowl_sdk/protocol/workbook.txt"

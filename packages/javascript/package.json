@@ -19,12 +19,26 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./submissions": {
+      "types": "./dist/submissions.d.ts",
+      "import": "./dist/submissions.js"
+    },
+    "./records": {
+      "types": "./dist/records/dataset.d.ts",
+      "import": "./dist/records/dataset.js"
+    },
+    "./workbook": {
+      "types": "./dist/records/workbook.d.ts",
+      "import": "./dist/records/workbook.js"
     }
   },
   "files": [
     "dist",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "bin/bowl-session.mjs",
+    "bin/workbook.py"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node ../../scripts/copy-contract.mjs",
@@ -37,5 +51,8 @@
   "devDependencies": {
     "@types/node": "24.19.5",
     "typescript": "5.9.3"
+  },
+  "bin": {
+    "bowl-session": "bin/bowl-session.mjs"
   }
 }

@@ -1,7 +1,7 @@
 name: SDK qualification
 on:
   push:
-    branches: [release/alpha-2-candidate, phase-21/public-alpha-sdk, phase-20/alpha-sdk-qualification, phase-19.1/browser-ui-compatibility, phase-19/diagnostics-sdk, phase-18/extension-toolkit, phase-17/automation-studio-sdk, phase-16/dom-sdk, phase-15/workflow-sdk, phase-14.4/memory-stability, phase-14.3/sdk-qualification, phase-14/sdk-foundation, phase-14.1/bowl-sdk-rebranding, main]
+    branches: [phase-17/automation-sdk, release/alpha-2-candidate, phase-21/public-alpha-sdk, phase-20/alpha-sdk-qualification, phase-19.1/browser-ui-compatibility, phase-19/diagnostics-sdk, phase-18/extension-toolkit, phase-17/automation-studio-sdk, phase-16/dom-sdk, phase-15/workflow-sdk, phase-14.4/memory-stability, phase-14.3/sdk-qualification, phase-14/sdk-foundation, phase-14.1/bowl-sdk-rebranding, main]
   pull_request:
     branches: [phase-20/alpha-sdk-qualification, phase-19.1/browser-ui-compatibility, phase-19/diagnostics-sdk, phase-18/extension-toolkit, phase-17/automation-studio-sdk, phase-16/dom-sdk, phase-15/workflow-sdk, phase-14.4/memory-stability, main, phase-14/sdk-foundation, phase-14.1/bowl-sdk-rebranding, phase-14.3/sdk-qualification]
 permissions:
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: 476ea0771933fc22bb44489d5580662f649a3b79
+          ref: b3b72f3d76adfd5ea7db5015077fc5b12d80386f
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: 0xBokare/Bowl
-          ref: 476ea0771933fc22bb44489d5580662f649a3b79
+          ref: b3b72f3d76adfd5ea7db5015077fc5b12d80386f
           path: .browser
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -145,7 +145,7 @@ jobs:
       - name: Pinned browser source build
         working-directory: .browser
         run: |
-          test "$(git rev-parse HEAD)" = 476ea0771933fc22bb44489d5580662f649a3b79
+          test "$(git rev-parse HEAD)" = b3b72f3d76adfd5ea7db5015077fc5b12d80386f
           node scripts/verify-lock.cjs
           npm ci
           node node_modules/electron/install.js
@@ -161,7 +161,7 @@ jobs:
           /usr/bin/python3 scripts/readme-proof.py
           xvfb-run -a -s '-screen 0 1600x1000x24' bash -e -c 'openbox >/tmp/readme-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; timeout 30s .browser/node_modules/.bin/electron scripts/readme-capture.cjs'
           python3 .browser/scripts/capture-inventory.py browser-evidence 'readmes-*.png' ${{ github.event.pull_request.head.sha || github.sha }} "$(git -C .browser rev-parse HEAD)"
-      - name: Actual Electron and native terminal installed SDK qualification
+      - name: Electron and external process installed SDK qualification
         working-directory: .browser
         run: |
           cpus=$(python3 -c 'import os; print(",".join(map(str,sorted(os.sched_getaffinity(0))[:2])))')
@@ -185,6 +185,37 @@ jobs:
             label=phase14-$(dirname "$target" | tr / -)
             dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash -e -c 'openbox >/tmp/owl14-package-wm.log 2>&1 & for i in $(seq 1 50); do wmctrl -m >/dev/null 2>&1 && break; sleep .1; done; wmctrl -m; NO_AT_BRIDGE=0 ACCESSIBILITY_ENABLED=1 timeout --signal=TERM --kill-after=10s 240s /usr/bin/python3 tests/phase14-sdk-packaged.py "$1" "$2"' _ "$PWD/$target" "$label"
           done
+      - name: Assemble internal data automation bundle from qualified binaries
+        run: |
+          set -euo pipefail
+          kit="$PWD/internal-data"
+          mkdir -p "$kit/sdk" "$kit/examples" "$kit/docs"
+          cp retrieved/python/*.whl retrieved/python/*.tar.gz retrieved/javascript/*.tgz retrieved/pin.json "$kit/sdk/"
+          cp .browser/dist/*.AppImage "$kit/Bowl.AppImage"
+          cp -r .browser/bin "$kit/"
+          cp .browser/src/main/local/large_records.py .browser/scripts/kali-check.py "$kit/bin/"
+          cp -r .browser/examples/{registration,college,file-reports,data-automation,project} "$kit/examples/"
+          cp .browser/docs/{data-automation,data-transformation,script-runner,core-product-requirements,toolbox,settings,physical-core,file-input-output,batch-processing,data-calculations,field-mapping,submission-recovery}.md "$kit/docs/"
+          cp .browser/LICENSE "$kit/"
+          cp .browser/docs/data-automation.md "$kit/README.md"
+          echo "See examples/project/README.md for field insertion, TXT input with helpers and scheduled Markdown processing." >> "$kit/README.md"
+          echo "For 100 reviewed registrations see docs/batch-processing.md and examples/registration/hundred.json." >> "$kit/README.md"
+          printf 'Browser %s\nSDK %s\n' "$(git -C .browser rev-parse HEAD)" "$(git rev-parse HEAD)" > "$kit/REVISIONS"
+          python3 -m venv /tmp/bowl-sheet-builder
+          /tmp/bowl-sheet-builder/bin/pip install -r "$kit/examples/data-automation/requirements.txt"
+          (cd "$kit/examples/data-automation"; /tmp/bowl-sheet-builder/bin/python -B fixtures.py)
+          cd "$kit"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          zip -q -r ../Bowl-Core-Automation-Kali-x64.zip .
+          unzip -tq ../Bowl-Core-Automation-Kali-x64.zip
+          cd ..
+          sha256sum Bowl-Core-Automation-Kali-x64.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bowl-data-internal
+          path: Bowl-Core-Automation-Kali-x64.zip
+          if-no-files-found: error
       - name: Preserve only controlled output files
         if: always()
         run: |
@@ -203,3 +234,44 @@ jobs:
             browser-evidence/
             sdk-output/
           if-no-files-found: warn
+
+  data-retrieval:
+    runs-on: ubuntu-24.04
+    needs: browser-integration
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: bowl-data-internal
+      - name: Verify every retrieved file and run the offline exercises
+        run: |
+          set -euo pipefail
+          sha256sum Bowl-Core-Automation-Kali-x64.zip
+          unzip -tq Bowl-Core-Automation-Kali-x64.zip
+          unzip -q Bowl-Core-Automation-Kali-x64.zip -d verified
+          cd verified
+          sha256sum -c SHA256SUMS
+          sha256sum Bowl.AppImage sdk/*.whl sdk/*.tgz sdk/*.tar.gz
+          test "$(node -p "require('./sdk/pin.json').browserRevision")" = "$(awk '/^Browser /{print $2}' REVISIONS)"
+          test "$(awk '/^SDK /{print $2}' REVISIONS)" = "$(git rev-parse --verify HEAD 2>/dev/null || echo "$GITHUB_SHA")"
+          test -x bin/bowl
+          test -x Bowl.AppImage
+          python3 -I bin/kali-check.py --check-only
+          root=$PWD
+          cd examples/data-automation
+          python3 -m venv .venv
+          .venv/bin/pip install "$root"/sdk/*.whl
+          npm init -y >/dev/null
+          npm install --ignore-scripts "$root"/sdk/*.tgz
+          export PATH="$PWD/node_modules/.bin:$root/bin:$PATH"
+          bowl data inspect students.xlsx
+          bowl data transform students.xlsx marks.csv attendance.json --plan rules.json --output verified.json
+          bowl data export students.xlsx marks.csv attendance.json --plan rules.json --format xlsx --output verified.xlsx
+          bowl data transform verified.xlsx --output roundtrip.json
+          cmp verified.json roundtrip.json
+          node -e 'const rows=require("./verified.json"); if(rows.length!==2||rows[0].percentage!=="75.00"||rows[1].percentage!=="82.00")throw Error("Parity failure")'
+          .venv/bin/python process.py
+          node process.mjs
+          echo DATA_KIT_VERIFIED

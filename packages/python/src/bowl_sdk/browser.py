@@ -3,8 +3,9 @@
 from __future__ import annotations
 import json
 import os
+import re
 from dataclasses import dataclass
-from typing import Any, Callable, Iterator, Sequence
+from typing import Any, Callable, Iterator, Literal, Sequence
 from .client import Client, Operation, hidden_pair
 from .errors import error
 from .types import (
@@ -39,19 +40,45 @@ class Browser:
         try:
             with os.fdopen(3, "rb") as pipe:
                 data = json.loads(pipe.read(8193))
+        except (ValueError, OSError):
+            raise error("INVALID_REQUEST") from None
+        return cls._launch(data, capabilities)
+
+    @classmethod
+    def next_stage(
+        cls, *, capabilities: Sequence[Capability] = ("metadata",), expected_path: str | None = None
+    ) -> Browser:
+        """Request fresh pairing after approved navigation or a completed receipt batch."""
+        if os.environ.get("BOWL_STAGES") != "1":
+            raise error("INVALID_REQUEST")
+        try:
+            request = "next"
+            if expected_path is not None:
+                if not re.fullmatch(r"/(?!/)[A-Za-z0-9_./~-]{0,159}", expected_path):
+                    raise ValueError
+                request += " " + expected_path
+            os.write(4, (request + "\n").encode("ascii"))
+            with os.fdopen(4, "rb", closefd=False) as pipe:
+                data = json.loads(pipe.readline(8193))
+        except (ValueError, OSError):
+            raise error("INVALID_REQUEST") from None
+        return cls._launch(data, capabilities)
+
+    @classmethod
+    def _launch(cls, data: Any, capabilities: Sequence[Capability]) -> Browser:
+        try:
             if not isinstance(data, dict) or not all(
-                isinstance(data.get(key), str) and data[key]
-                for key in ("socketPath", "instance", "code")
+                isinstance(data.get(key), str) and data[key] for key in ("socketPath", "instance", "code")
             ):
                 raise ValueError
         except (ValueError, OSError):
             raise error("INVALID_REQUEST") from None
-        return cls.connect(
-            data["socketPath"],
-            data["instance"],
-            capabilities=capabilities,
-            credential_provider=lambda: data["code"],
-        )
+        duration = data.get("sessionMs", 300000)
+        if type(duration) is not int or not 100 <= duration <= 7800000:
+            raise error("INVALID_REQUEST")
+        client = Client(data["socketPath"], data["instance"])
+        client.authenticate(lambda: data["code"], "Python SDK", capabilities, launch_ms=duration)
+        return cls(client)
 
     @classmethod
     def connect(
@@ -86,14 +113,38 @@ class Browser:
     def workflow_support(self) -> dict[str, int]:
         return self.request("workflow.support")
 
-    def validate_workflow(self, workflow_id: str) -> dict[str, int]:
-        if self.workflow_support()["version"] != 2:
+    def _program(self, workflow_id: str, inputs: dict[str, str] | None) -> dict[str, Any]:
+        args: dict[str, Any] = {"workflowId": workflow_id}
+        if inputs:
+            self.request("workflow.support", {"inputsVersion": 1})
+            args["inputs"] = [{"name": k, "value": v} for k, v in inputs.items()]
+        elif self.workflow_support()["version"] != 2:
             raise error("UNSUPPORTED_METHOD")
-        return self.request("workflow.validate", {"workflowId": workflow_id})
+        return args
 
-    def run_workflow(self, workflow_id: str) -> Operation:
-        self.validate_workflow(workflow_id)
-        return self.start("workflow.run", {"workflowId": workflow_id})
+    def validate_workflow(
+        self,
+        workflow_id: str,
+        *,
+        inputs: dict[str, str] | None = None,
+    ) -> dict[str, int]:
+        return self.request("workflow.validate", self._program(workflow_id, inputs))
+
+    def run_workflow(
+        self,
+        workflow_id: str,
+        *,
+        inputs: dict[str, str] | None = None,
+    ) -> Operation:
+        args = self._program(workflow_id, inputs)
+        self.request("workflow.validate", args)
+        return self.start("workflow.run", args)
+
+    def run_batch(self, workflow_id: str, records: Sequence[dict[str, str]]) -> Operation:
+        """Start one reviewed, saved receipt plan with the supplied records."""
+        self.request("workflow.batchSupport")
+        payload = json.dumps(list(records), ensure_ascii=False, separators=(",", ":"))
+        return self.start("workflow.batch", {"workflowId": workflow_id, "records": payload})
 
     def workflow_status(self, operation: Operation) -> dict[str, Any]:
         return self.request("workflow.status", {"id": operation.id})
@@ -134,6 +185,22 @@ class Browser:
     def events(self, timeout: float = 5) -> Iterator[dict[str, Any]]:
         while (event := self.next_event(timeout)) is not None:
             yield event
+
+    def navigate_stage(self, path: str, *, capabilities: Sequence[Capability]) -> Browser:
+        """Navigate once and request separate authorization for a same-origin path."""
+        if (
+            os.environ.get("BOWL_STAGES") != "1"
+            or not re.fullmatch(r"/(?!/)[A-Za-z0-9_./~-]{0,159}", path)
+            or any(part in {".", ".."} for part in path.split("/"))
+        ):
+            raise error("INVALID_REQUEST")
+        page = self.authorized_tab()
+        origin = page.origin()
+        try:
+            page.navigate(origin + path)
+        finally:
+            self.disconnect()
+        return Browser.next_stage(capabilities=capabilities, expected_path=path)
 
     def disconnect(self) -> None:
         self._client.close()
@@ -203,6 +270,29 @@ class Page:
 
     def origin(self) -> str:
         return self._req("page.url")["url"]
+
+    def attach(self, field_id: str) -> dict[str, int]:
+        return self._req("page.attach", {"fieldId": field_id})
+
+    def download(self, url: str) -> dict[str, bool]:
+        return self._req("page.download", {"url": url})
+
+    def download_verified(self, url: str) -> dict[str, str | int | bool]:
+        """Return the suggested filename and published byte count after native review."""
+        self._req("page.downloadSupport")
+        return self._req("page.downloadVerified", {"url": url})
+
+    def save_evidence(
+        self, format: Literal["pdf", "element", "full"], *, ref: str | None = None
+    ) -> dict[str, bool]:
+        args: dict[str, str] = {"format": format}
+        if ref is not None:
+            args["ref"] = ref
+        return self._req("page.save", args)
+
+    def evidence(self, format: Literal["html", "png", "responses"] = "html") -> dict[str, Any]:
+        """Ask for a reviewed snapshot. PNG data is base64. Check incomplete before use."""
+        return self._req("page.evidence", {"format": format})
 
     def info(self) -> PageInfo:
         return self._req("page.info")

@@ -341,7 +341,9 @@ class Client:
             self._terminate("CONNECTION_CLOSED")
         return Operation(self, request_id, p)
 
-    def authenticate(self, provider: Callable[[], str], label: str, capabilities: Sequence[str]) -> None:
+    def authenticate(
+        self, provider: Callable[[], str], label: str, capabilities: Sequence[str], *, launch_ms: int = 300000
+    ) -> None:
         try:
             caps = list(capabilities)
             if (
@@ -381,7 +383,8 @@ class Client:
                 or set(result["capabilities"]) != set(caps)
                 or len(result["capabilities"]) != len(caps)
                 or result["expires"] <= time.time() * 1000
-                or result["expires"] > time.time() * 1000 + LIMITS["sessionMs"] + 1000
+                or result["expires"]
+                > time.time() * 1000 + max(LIMITS["sessionMs"], min(launch_ms, 7800000)) + 1000
                 or result["label"] != label
                 or result["operation"] is not None
                 or result["quota"]["requestsRemaining"] > LIMITS["requests"]
@@ -405,7 +408,8 @@ class Client:
     def start(self, method: str, params: dict[str, Any] | None = None) -> Operation:
         if method not in METHODS:
             raise error("UNSUPPORTED_METHOD")
-        return self._start(method, {} if params is None else params, 125 if method == "workflow.run" else 40)
+        limit = {"workflow.run": 125, "workflow.batch": 1805}.get(method, 40)
+        return self._start(method, {} if params is None else params, limit)
 
     def request(self, method: str, params: dict[str, Any] | None = None) -> Any:
         return self.start(method, params).result()

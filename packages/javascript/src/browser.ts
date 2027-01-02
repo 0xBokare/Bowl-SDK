@@ -25,15 +25,66 @@ export class Browser {
   ): Promise<Browser> {
     if (process.env.BOWL_RUN !== "1") throw error("INVALID_REQUEST");
     delete process.env.BOWL_RUN;
-    let ticket: { socketPath: string; instance: string; code: string };
+    let raw = "";
+    const pipe = new Socket({ fd: 3, readable: true, writable: false });
+    pipe.setEncoding("utf8");
+    for await (const chunk of pipe) {
+      raw += chunk;
+      if (raw.length > 8192) throw error("INVALID_REQUEST");
+    }
+    return this.launch(raw, capabilities);
+  }
+  private static stages?: Socket;
+  static async nextStage(
+    capabilities: ConnectOptions["capabilities"] = ["metadata"],
+    expectedPath?: string,
+  ): Promise<Browser> {
+    if (
+      expectedPath !== undefined &&
+      !/^\/(?!\/)[A-Za-z0-9_./~-]{0,159}$/.test(expectedPath)
+    )
+      throw error("INVALID_REQUEST");
+    if (process.env.BOWL_STAGES !== "1") throw error("INVALID_REQUEST");
+    const pipe = (this.stages ??= new Socket({ fd: 4 }));
+    if (pipe.destroyed || pipe.listenerCount("data"))
+      throw error("INVALID_REQUEST");
+    pipe.ref();
+    const raw = await new Promise<string>((resolve, reject) => {
+      let text = "";
+      const cleanup = () => {
+        pipe.off("data", read);
+        pipe.off("close", fail);
+        pipe.off("error", fail);
+        pipe.unref();
+      };
+      const fail = () => {
+        cleanup();
+        reject(error("INVALID_REQUEST"));
+      };
+      const read = (chunk: Buffer) => {
+        text += chunk.toString();
+        if (text.length > 8192) return fail();
+        if (text.endsWith("\n")) {
+          cleanup();
+          resolve(text);
+        }
+      };
+      pipe.on("data", read).once("close", fail).once("error", fail);
+      pipe.write(expectedPath ? "next " + expectedPath + "\n" : "next\n");
+    });
+    return this.launch(raw, capabilities);
+  }
+  private static async launch(
+    raw: string,
+    capabilities: ConnectOptions["capabilities"],
+  ): Promise<Browser> {
+    let ticket: {
+      sessionMs?: number;
+      socketPath: string;
+      instance: string;
+      code: string;
+    };
     try {
-      const pipe = new Socket({ fd: 3, readable: true, writable: false });
-      let raw = "";
-      pipe.setEncoding("utf8");
-      for await (const chunk of pipe) {
-        raw += chunk;
-        if (raw.length > 8192) throw error("INVALID_REQUEST");
-      }
       ticket = JSON.parse(raw);
       if (
         ![ticket.socketPath, ticket.instance, ticket.code].every(
@@ -44,12 +95,20 @@ export class Browser {
     } catch {
       throw error("INVALID_REQUEST");
     }
-    return Browser.connect({
-      socketPath: ticket.socketPath,
-      instance: ticket.instance,
-      credentialProvider: () => ticket.code,
-      capabilities,
-    });
+    const duration = ticket.sessionMs ?? 300000;
+    if (!Number.isInteger(duration) || duration < 100 || duration > 7800000)
+      throw error("INVALID_REQUEST");
+    return new Browser(
+      await Client.connect(
+        {
+          socketPath: ticket.socketPath,
+          instance: ticket.instance,
+          credentialProvider: () => ticket.code,
+          capabilities,
+        },
+        duration,
+      ),
+    );
   }
   static async connect(options: ConnectOptions): Promise<Browser> {
     return new Browser(await Client.connect(options));
@@ -74,22 +133,52 @@ export class Browser {
   workflowSupport() {
     return this.request("workflow.support", {});
   }
-  async validateWorkflow(workflowId: string) {
+  private async program(workflowId: string, inputs?: Record<string, string>) {
+    if (inputs && Object.keys(inputs).length) {
+      const pairs = Object.entries(inputs).map(([name, value]) => ({
+        name,
+        value,
+      }));
+      await this.request("workflow.support", { inputsVersion: 1 });
+      return { workflowId, inputs: pairs };
+    }
     if ((await this.workflowSupport()).version !== 2)
       throw error("UNSUPPORTED_METHOD");
-    return this.request("workflow.validate", { workflowId });
+    return { workflowId };
   }
-  async runWorkflow(workflowId: string, options?: RequestOptions) {
-    await this.validateWorkflow(workflowId);
-    return this.start("workflow.run", { workflowId }, options);
+  async validateWorkflow(workflowId: string, inputs?: Record<string, string>) {
+    return this.request(
+      "workflow.validate",
+      await this.program(workflowId, inputs),
+    );
   }
-  workflowStatus(operation: Operation<"workflow.run">) {
+  async runWorkflow(
+    workflowId: string,
+    options?: RequestOptions & { inputs?: Record<string, string> },
+  ) {
+    const params = await this.program(workflowId, options?.inputs);
+    await this.request("workflow.validate", params);
+    return this.start("workflow.run", params, options);
+  }
+  async runBatch(
+    workflowId: string,
+    records: readonly Record<string, string>[],
+    options?: RequestOptions,
+  ) {
+    await this.request("workflow.batchSupport", {}, options);
+    return this.start(
+      "workflow.batch",
+      { workflowId, records: JSON.stringify(records) },
+      options,
+    );
+  }
+  workflowStatus(operation: { id: string }) {
     return this.request("workflow.status", { id: operation.id });
   }
-  pauseWorkflow(operation: Operation<"workflow.run">) {
+  pauseWorkflow(operation: { id: string }) {
     return this.request("workflow.pause", { id: operation.id });
   }
-  resumeWorkflow(operation: Operation<"workflow.run">) {
+  resumeWorkflow(operation: { id: string }) {
     return this.request("workflow.resume", { id: operation.id });
   }
   protocolInfo() {
@@ -125,6 +214,26 @@ export class Browser {
       if (event === null) return;
       yield event;
     }
+  }
+  /** Navigate once, then request fresh approval for the exact same-origin path. */
+  async navigateStage(
+    path: string,
+    capabilities: NonNullable<ConnectOptions["capabilities"]>,
+  ): Promise<Browser> {
+    if (
+      process.env.BOWL_STAGES !== "1" ||
+      !/^\/(?!\/)[A-Za-z0-9_./~-]{0,159}$/.test(path) ||
+      path.split("/").some((part) => part === "." || part === "..")
+    )
+      throw error("INVALID_REQUEST");
+    const page = this.authorizedTab();
+    const origin = await page.origin();
+    try {
+      await page.navigate(origin + path);
+    } finally {
+      await this.disconnect();
+    }
+    return Browser.nextStage(capabilities, path);
   }
   disconnect() {
     return this.client.close();
@@ -192,6 +301,33 @@ export class Page {
   }
   info() {
     return this.request("page.info", {});
+  }
+  attach(fieldId: string, options?: RequestOptions) {
+    return this.request("page.attach", { fieldId }, options);
+  }
+  download(url: string, options?: RequestOptions) {
+    return this.request("page.download", { url }, options);
+  }
+  async downloadVerified(url: string, options?: RequestOptions) {
+    await this.request("page.downloadSupport", {}, options);
+    return this.request("page.downloadVerified", { url }, options);
+  }
+  saveEvidence(
+    format: "pdf" | "full" | "element",
+    ref?: string,
+    options?: RequestOptions,
+  ) {
+    return this.request(
+      "page.save",
+      ref ? { format, ref } : { format },
+      options,
+    );
+  }
+  evidence(
+    format: "html" | "png" | "responses" = "html",
+    options?: RequestOptions,
+  ) {
+    return this.request("page.evidence", { format }, options);
   }
   tabInfo() {
     return this.request("tab.info", {});

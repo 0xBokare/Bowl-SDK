@@ -81,21 +81,24 @@ function identity(path: string): string {
     throw error("ENDPOINT_INVALID");
   }
 }
-export async function hiddenPair(): Promise<string> {
-  if (!process.stdin.isTTY || !process.stdin.setRawMode)
+export async function hiddenPair(
+  stream: NodeJS.ReadStream = process.stdin,
+): Promise<string> {
+  if (!stream.isTTY || !stream.setRawMode) {
     throw error("AUTHENTICATION_FAILED");
+  }
   return new Promise((resolve, reject) => {
     let value = "",
       finished = false;
-    const raw = process.stdin.isRaw;
+    const raw = stream.isRaw;
     process.stderr.write("One-use pairing code (hidden): ");
     const finish = (ok: boolean) => {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
-      process.stdin.off("data", input);
-      process.stdin.setRawMode(raw);
-      process.stdin.pause();
+      stream.off("data", input);
+      stream.setRawMode(raw);
+      stream.pause();
       process.stderr.write("\n");
       if (ok) resolve(value);
       else reject(error("AUTHENTICATION_FAILED"));
@@ -110,9 +113,9 @@ export async function hiddenPair(): Promise<string> {
       }
     };
     const timer = setTimeout(() => finish(false), 60000);
-    process.stdin.setRawMode(true);
-    process.stdin.on("data", input);
-    process.stdin.resume();
+    stream.setRawMode(true);
+    stream.on("data", input);
+    stream.resume();
   });
 }
 export class Operation<M extends Method> {
@@ -154,7 +157,12 @@ export class Client {
     );
     socket.on("close", () => this.terminate("CONNECTION_CLOSED"));
   }
-  static async connect(options: ConnectOptions): Promise<Client> {
+  static async connect(
+    options: ConnectOptions,
+    launchMs = 300000,
+  ): Promise<Client> {
+    if (!Number.isInteger(launchMs) || launchMs < 100 || launchMs > 7800000)
+      throw error("INVALID_REQUEST");
     const before = identity(options.socketPath),
       caps = [...(options.capabilities ?? ["metadata"])];
     if (
@@ -229,7 +237,8 @@ export class Client {
         result.expires <= Date.now() ||
         result.capabilities.length !== caps.length ||
         !caps.every((c) => result.capabilities.includes(c)) ||
-        result.expires > Date.now() + LIMITS.sessionMs + 1000 ||
+        result.expires >
+          Date.now() + Math.max(LIMITS.sessionMs, launchMs) + 1000 ||
         result.label !== (options.label ?? "Node SDK") ||
         result.operation !== null ||
         result.quota.requestsRemaining > LIMITS.requests ||
@@ -463,7 +472,11 @@ export class Client {
     const { id, result } = this.exchange(
       method,
       params,
-      method === "workflow.run" ? 125000 : 40000,
+      method === "workflow.batch"
+        ? 1805000
+        : method === "workflow.run"
+          ? 125000
+          : 40000,
     );
     const operation = new Operation<M>(id, result, this);
     if (options.signal) {

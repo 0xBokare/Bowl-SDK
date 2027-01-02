@@ -178,6 +178,7 @@
                   "page.title",
                   "page.url",
                   "page.info",
+                  "page.evidence",
                   "page.scan",
                   "element.list",
                   "element.find",
@@ -213,6 +214,13 @@
                   "dom.style",
                   "dom.accessibility",
                   "dom.highlight",
+                  "workflow.batchSupport",
+                  "workflow.batch",
+                  "page.attach",
+                  "page.downloadSupport",
+                  "page.download",
+                  "page.downloadVerified",
+                  "page.save",
                   "workflow.validate",
                   "workflow.run",
                   "workflow.pause",
@@ -680,6 +688,7 @@
                   "page.title",
                   "page.url",
                   "page.info",
+                  "page.evidence",
                   "page.scan",
                   "element.list",
                   "element.find",
@@ -715,6 +724,13 @@
                   "dom.style",
                   "dom.accessibility",
                   "dom.highlight",
+                  "workflow.batchSupport",
+                  "workflow.batch",
+                  "page.attach",
+                  "page.downloadSupport",
+                  "page.download",
+                  "page.downloadVerified",
+                  "page.save",
                   "workflow.validate",
                   "workflow.run",
                   "workflow.pause",
@@ -1158,6 +1174,7 @@
             "page.title",
             "page.url",
             "page.info",
+            "page.evidence",
             "page.scan",
             "element.list",
             "element.find",
@@ -1193,6 +1210,13 @@
             "dom.style",
             "dom.accessibility",
             "dom.highlight",
+            "workflow.batchSupport",
+            "workflow.batch",
+            "page.attach",
+            "page.downloadSupport",
+            "page.download",
+            "page.downloadVerified",
+            "page.save",
             "workflow.validate",
             "workflow.run",
             "workflow.pause",
@@ -1626,6 +1650,7 @@
                       "page.title",
                       "page.url",
                       "page.info",
+                      "page.evidence",
                       "page.scan",
                       "element.list",
                       "element.find",
@@ -1661,6 +1686,13 @@
                       "dom.style",
                       "dom.accessibility",
                       "dom.highlight",
+                      "workflow.batchSupport",
+                      "workflow.batch",
+                      "page.attach",
+                      "page.downloadSupport",
+                      "page.download",
+                      "page.downloadVerified",
+                      "page.save",
                       "workflow.validate",
                       "workflow.run",
                       "workflow.pause",
@@ -1997,6 +2029,53 @@
           "documentId",
           "origin",
           "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "page.evidence": {
+      "capability": "extract",
+      "kind": "read",
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "format": {
+            "default": "html",
+            "type": "string",
+            "enum": [
+              "html",
+              "png",
+              "responses"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "html",
+              "png",
+              "responses"
+            ]
+          },
+          "data": {
+            "type": "string",
+            "maxLength": 230000
+          },
+          "incomplete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "format",
+          "data",
+          "incomplete"
         ],
         "additionalProperties": false
       }
@@ -3242,7 +3321,12 @@
       "params": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
-        "properties": {},
+        "properties": {
+          "inputsVersion": {
+            "type": "number",
+            "const": 1
+          }
+        },
         "additionalProperties": false
       },
       "result": {
@@ -4103,6 +4187,263 @@
         "additionalProperties": false
       }
     },
+    "workflow.batchSupport": {
+      "capability": "metadata",
+      "kind": "read",
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "maxRows": {
+            "type": "number",
+            "const": 100
+          }
+        },
+        "required": [
+          "version",
+          "maxRows"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "workflow.batch": {
+      "capability": "interact",
+      "kind": "mutation",
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "workflowId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "records": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 28000
+          }
+        },
+        "required": [
+          "workflowId",
+          "records"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "confirmed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "operations": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "confirmed",
+          "total",
+          "operations"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "page.attach": {
+      "capability": "interact",
+      "kind": "mutation",
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "fieldId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[A-Za-z][A-Za-z0-9_:-]*$"
+          }
+        },
+        "required": [
+          "fieldId"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "page.downloadSupport": {
+      "capability": "metadata",
+      "kind": "read",
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "page.download": {
+      "capability": "interact",
+      "kind": "mutation",
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "requested": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "requested"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "page.downloadVerified": {
+      "capability": "interact",
+      "kind": "mutation",
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "boolean",
+            "const": true
+          },
+          "suggestedName": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "saved",
+          "suggestedName",
+          "bytes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "page.save": {
+      "capability": "extract",
+      "kind": "read",
+      "params": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "pdf",
+              "full",
+              "element"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "pattern": "^@[a-f0-9]{16}-[a-z0-9]{1,20}$"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "saved"
+        ],
+        "additionalProperties": false
+      }
+    },
     "workflow.validate": {
       "capability": "interact",
       "kind": "read",
@@ -4114,6 +4455,29 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "inputs": {
+            "minItems": 1,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "name",
+                "value"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -4154,6 +4518,29 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "inputs": {
+            "minItems": 1,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 512
+                }
+              },
+              "required": [
+                "name",
+                "value"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [

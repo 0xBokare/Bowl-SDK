@@ -16,34 +16,28 @@ def replace_once(src, old, new):
 src = (browser / "tests/phase13-desktop.cjs").read_text()
 src = replace_once(
     src,
-    " await stage('native-system-terminal-reference-clients',async()=>{",
+    " await stage('external-reference-clients',async()=>{",
     (
         Path(__file__).resolve().parents[1] / "tests/fixtures/navigation-stage.inc"
     ).read_text()
-    + " await stage('native-system-terminal-installed-sdk',async()=>{",
+    + " await stage('installed-process-clients',async()=>{",
 )
 src = replace_once(
     src,
     "  for(const [label,exe,file,marker] of [['Python','python3','python.py','PYTHON'],['Node','node','node.cjs','NODE']]){",
     """  const sdkRoot=process.env.OWL_SDK_PROJECT;
   assert(sdkRoot&&fs.existsSync(sdkRoot));
-  const project=path.join(sdkRoot,'native');const q=JSON.stringify;
-  const setup=async(name,command)=>{
-   const marker=path.join(project,'.'+name+'-ready');
-   const line='('+command+') && touch '+q(marker);
-   await input(line+'\\n');
-   try{await until(()=>fs.existsSync(marker),'native setup '+name,60000);}
-   catch(e){console.error('SDK_NATIVE_SETUP_DIAGNOSTIC '+name+' '+JSON.stringify((await output()).slice(-10000)));throw e;}
-   console.log('SDK_NATIVE_SETUP_PASS '+name);
-  };
-  await setup('python','mkdir -p '+q(project)+' && cd '+q(project)+' && python3 -m venv .venv && .venv/bin/python -m pip install --no-index --find-links '+q(path.join(sdkRoot,'wheelhouse'))+' '+q(process.env.OWL_SDK_WHEEL)+' && .venv/bin/python -c '+q('import bowl_sdk; assert bowl_sdk.__version__=="0.1.0a2"'));
-  await setup('node','cd '+q(project)+' && npm init -y >/dev/null && npm install --offline --ignore-scripts --no-audit '+q(process.env.OWL_SDK_TARBALL)+' && test -f node_modules/@bowl/sdk/dist/index.js');
-  await setup('typescript','cd '+q(project)+' && cp '+q(path.join(sdkRoot,'fixture.py'))+' '+q(path.join(sdkRoot,'fixture.mjs'))+' . && cp '+q(path.join(sdkRoot,'fixture.mts'))+' typed.mts && node '+q(path.join(sdkRoot,'tools/node_modules/typescript/bin/tsc'))+' --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --skipLibCheck --typeRoots '+q(path.join(sdkRoot,'tools/node_modules/@types'))+' typed.mts && test -f typed.mjs');
-  await shot('installed-projects');
+  const project=path.join(sdkRoot,'native');
+  assert(fs.existsSync(path.join(project,'typed.mjs')));
   for(const [label,exe,file,marker] of [['Python',path.join(project,'.venv/bin/python'),'fixture.py','PYTHON'],['Node','node','fixture.mjs','NODE'],['TypeScript','node','fixture.mjs.ts-not-used','TYPESCRIPT']]){""",
 )
 # tsc fixture.mts emits fixture.mjs, conflicting with JS example. Rename TS input and output.
 src = src.replace("'fixture.mjs.ts-not-used'", "'typed.mjs'")
+src = replace_once(
+    src,
+    "{stdio:'pipe'}",
+    "{stdio:'pipe',cwd:project}",
+)
 src = replace_once(
     src,
     "script=path.join(__dirname,'reference-clients',file)",
@@ -85,8 +79,8 @@ src = replace_once(
 # The original subsequent denial assertions expected four form submissions.
 src = src.replace("assert.equal(await count(),4)", "assert.equal(await count(),12)")
 src = src.replace(
-    "nativePty:true,fixtureOperations:4",
-    "nativePty:true,installed:true,fixtureOperations:4",
+    "externalProcess:true,fixtureOperations:4",
+    "externalProcess:true,installed:true,fixtureOperations:4",
 )
 src = src.replace("PHASE13_REPORT ", "SDK_BROWSER_REPORT ").replace(
     "PHASE13_STAGE_PASS ", "SDK_BROWSER_STAGE_PASS "
